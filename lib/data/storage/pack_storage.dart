@@ -1,52 +1,99 @@
-import 'dart:typed_data';
+import 'dart:async';
+import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../account.dart';
 import '../pack.dart';
-import 'pack_storage_open_memory.dart'
-    if (dart.library.io) 'pack_storage_io.dart'
-    as platform;
+import 'firestore_pack_storage.dart';
 
 abstract class PackStorage {
-  List<Pack> get initialPacks;
+  Stream<List<Pack>> watchPacks();
 
-  Future<void> savePacks(List<Pack> packs);
-
-  Future<String> writeFace(String packId, PackFace face, Uint8List jpeg);
+  Future<void> savePack(Pack pack);
 
   Future<void> deletePack(String packId);
+
+  Future<String> writeFace(String packId, PackFace face, Uint8List jpeg);
 
   ImageProvider face(String key);
 }
 
-Future<PackStorage> openPackStorage() => platform.openPlatformStorage();
-
-final packStorageProvider = Provider<PackStorage>((ref) => MemoryPackStorage());
+final packStorageProvider = Provider<PackStorage>((ref) {
+  final uid = ref.watch(currentUserProvider.select((user) => user.value?.uid));
+  return uid == null ? MemoryPackStorage() : FirestorePackStorage.forUser(uid);
+});
 
 class MemoryPackStorage implements PackStorage {
-  MemoryPackStorage([List<Pack> packs = const []]) : _packs = [...packs];
+  MemoryPackStorage([List<Pack> packs = const []])
+    : _packs = {for (final pack in packs) pack.id: pack};
 
-  List<Pack> _packs;
+  final Map<String, Pack> _packs;
   final _images = <String, Uint8List>{};
+  final _changes = StreamController<List<Pack>>.broadcast();
+
+  List<Pack> get packs => [..._packs.values];
 
   @override
-  List<Pack> get initialPacks => _packs;
+  Stream<List<Pack>> watchPacks() async* {
+    yield packs;
+    yield* _changes.stream;
+  }
 
   @override
-  Future<void> savePacks(List<Pack> packs) async => _packs = [...packs];
+  Future<void> savePack(Pack pack) async {
+    _packs[pack.id] = pack;
+    _changes.add(packs);
+  }
+
+  @override
+  Future<void> deletePack(String packId) async {
+    _images.removeWhere((key, _) => key.startsWith('$packId/'));
+    if (_packs.remove(packId) != null) _changes.add(packs);
+  }
 
   @override
   Future<String> writeFace(String packId, PackFace face, Uint8List jpeg) async {
-    final key = 'packs/$packId/${face.name}.jpg';
+    final key = '$packId/${face.name}';
     _images[key] = jpeg;
+    await FaceImage(key, this, () async => jpeg).evict();
     return key;
   }
 
   @override
-  Future<void> deletePack(String packId) async =>
-      _images.removeWhere((key, _) => key.startsWith('packs/$packId/'));
+  ImageProvider face(String key) =>
+      FaceImage(key, this, () async => _images[key]!);
+}
+
+@immutable
+class FaceImage extends ImageProvider<FaceImage> {
+  const FaceImage(this.key, this.owner, this.bytes);
+
+  final String key;
+  final Object owner;
+  final Future<Uint8List> Function() bytes;
 
   @override
-  ImageProvider face(String key) => MemoryImage(_images[key]!);
+  Future<FaceImage> obtainKey(ImageConfiguration configuration) =>
+      SynchronousFuture(this);
+
+  @override
+  ImageStreamCompleter loadImage(FaceImage key, ImageDecoderCallback decode) =>
+      MultiFrameImageStreamCompleter(
+        codec: _decode(decode),
+        scale: 1,
+        debugLabel: key.key,
+      );
+
+  Future<ui.Codec> _decode(ImageDecoderCallback decode) async =>
+      decode(await ui.ImmutableBuffer.fromUint8List(await bytes()));
+
+  @override
+  bool operator ==(Object other) =>
+      other is FaceImage && other.key == key && identical(other.owner, owner);
+
+  @override
+  int get hashCode => Object.hash(key, identityHashCode(owner));
 }

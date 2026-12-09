@@ -2,10 +2,11 @@ import 'package:flutter/cupertino.dart';
 
 import '../../core/glass.dart';
 import '../../core/theme.dart';
+import '../account/account_screen.dart';
 import '../collections/collections_screen.dart';
 import '../inventory/inventory_screen.dart';
 
-enum RootTab { inventory, collections }
+enum RootTab { inventory, collections, me }
 
 class RootScreen extends StatefulWidget {
   const RootScreen({super.key});
@@ -23,6 +24,7 @@ class _RootScreenState extends State<RootScreen> {
     final pages = <Widget>[
       InventoryScreen(view: _view),
       const CollectionsScreen(),
+      const AccountScreen(),
     ];
 
     return CupertinoPageScaffold(
@@ -90,6 +92,7 @@ class _TabPill extends StatelessWidget {
   static const _icons = {
     RootTab.inventory: CupertinoIcons.cube,
     RootTab.collections: CupertinoIcons.square_grid_2x2,
+    RootTab.me: CupertinoIcons.person,
   };
 
   @override

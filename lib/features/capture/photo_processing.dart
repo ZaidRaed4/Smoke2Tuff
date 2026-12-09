@@ -5,6 +5,7 @@ import 'package:image/image.dart' as img;
 
 import '../../data/pack.dart';
 
+const maxFaceBytes = 700000;
 const facePixelsPerMm = 10.0;
 
 class PreparedPhoto {
@@ -88,7 +89,13 @@ Uint8List _straighten(_StraightenJob job) {
       out.setPixelRgb(x, y, p.r, p.g, p.b);
     }
   }
-  return img.encodeJpg(out, quality: 88);
+  var quality = 88;
+  var jpeg = img.encodeJpg(out, quality: quality);
+  while (jpeg.length > maxFaceBytes && quality > 40) {
+    quality -= 12;
+    jpeg = img.encodeJpg(out, quality: quality);
+  }
+  return jpeg;
 }
 
 @visibleForTesting

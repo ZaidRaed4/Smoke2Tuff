@@ -7,13 +7,25 @@ class CollectionNotifier extends Notifier<List<Pack>> {
   PackStorage get _storage => ref.read(packStorageProvider);
 
   @override
-  List<Pack> build() =>
-      [...ref.watch(packStorageProvider).initialPacks]
-        ..sort((a, b) => b.addedAt.compareTo(a.addedAt));
+  List<Pack> build() {
+    final subscription = ref
+        .watch(packStorageProvider)
+        .watchPacks()
+        .listen((packs) => state = _newestFirst(packs));
+    ref.onDispose(subscription.cancel);
+    return const [];
+  }
+
+  static List<Pack> _newestFirst(List<Pack> packs) =>
+      [...packs]..sort((a, b) => b.addedAt.compareTo(a.addedAt));
 
   Future<void> add(Pack pack) async {
-    state = [pack, ...state];
-    await _storage.savePacks(state);
+    state = _newestFirst([
+      pack,
+      for (final p in state)
+        if (p.id != pack.id) p,
+    ]);
+    await _storage.savePack(pack);
   }
 
   Future<void> remove(Pack pack) async {
@@ -21,7 +33,6 @@ class CollectionNotifier extends Notifier<List<Pack>> {
       for (final p in state)
         if (p.id != pack.id) p,
     ];
-    await _storage.savePacks(state);
     await _storage.deletePack(pack.id);
   }
 }

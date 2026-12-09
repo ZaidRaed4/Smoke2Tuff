@@ -4,6 +4,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
+import 'package:smoke2tuff/data/account.dart';
 import 'package:smoke2tuff/data/pack.dart';
 import 'package:smoke2tuff/data/pack_repository.dart';
 import 'package:smoke2tuff/app.dart';
@@ -64,6 +65,10 @@ img.Image photoOf(img.Image face, List<Offset> quad, int w, int h) {
   }
   return photo;
 }
+
+final signedIn = currentUserProvider.overrideWith(
+  (ref) => Stream.value(const AppUser(uid: 'u1', email: 'sam@example.com')),
+);
 
 void main() {
   test('homography maps each corner onto its partner', () {
@@ -137,11 +142,11 @@ void main() {
         base: Color(0xFF112233),
         accent: Color(0xFF445566),
       ),
-      faceImages: const {PackFace.front: 'packs/p1/front.jpg'},
+      faceImages: const {PackFace.front: 'p1/front'},
     );
     final back = Pack.fromJson(pack.toJson());
     expect(back.toJson(), pack.toJson());
-    expect(back.faceImages[PackFace.front], 'packs/p1/front.jpg');
+    expect(back.faceImages[PackFace.front], 'p1/front');
   });
 
   test('added packs are saved and removed again', () async {
@@ -172,11 +177,11 @@ void main() {
     await container.read(collectionProvider.notifier).add(pack);
 
     expect(container.read(sortedPacksProvider).map((p) => p.brand), ['MINE']);
-    expect(storage.initialPacks.single.id, 'p1');
+    expect(storage.packs.single.id, 'p1');
 
     await container.read(collectionProvider.notifier).remove(pack);
     expect(container.read(collectionProvider), isEmpty);
-    expect(storage.initialPacks, isEmpty);
+    expect(storage.packs, isEmpty);
   });
 
   testWidgets('capture starts on the front, with sizes to pick', (
@@ -232,7 +237,7 @@ void main() {
     final storage = MemoryPackStorage();
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [packStorageProvider.overrideWithValue(storage)],
+        overrides: [signedIn, packStorageProvider.overrideWithValue(storage)],
         child: const Smoke2TuffApp(),
       ),
     );
@@ -272,7 +277,7 @@ void main() {
 
     expect(find.text('1 pack'), findsOneWidget);
     expect(find.text('HARBOR'), findsWidgets);
-    final saved = storage.initialPacks.single;
+    final saved = storage.packs.single;
     expect(saved.faceImages.keys, [PackFace.front]);
     expect(saved.palette.accent.r * 255, closeTo(200, 40));
   });

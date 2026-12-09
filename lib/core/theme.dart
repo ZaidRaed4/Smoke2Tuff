@@ -7,35 +7,50 @@ class AppColors {
   static const ink = Color(0xFF111111);
   static const secondary = Color(0xFF8A8A8E);
   static const hairline = Color(0x1A000000);
+  static const paper = Color(0xFFEFEDE8);
+  static const paperInk = Color(0xFF1E1D1B);
+  static const paperDim = Color(0xFF85837D);
+  static const danger = Color(0xFFC0392B);
 }
 
 class AppText {
+  static const family = 'JetBrainsMono';
+
   static const title = TextStyle(
-    fontSize: 26,
-    fontWeight: FontWeight.w600,
-    letterSpacing: -0.8,
+    fontFamily: family,
+    fontSize: 24,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.6,
     color: AppColors.ink,
   );
   static const body = TextStyle(
-    fontSize: 15,
+    fontFamily: family,
+    fontSize: 14,
     fontWeight: FontWeight.w500,
-    letterSpacing: -0.3,
     color: AppColors.ink,
   );
   static const secondary = TextStyle(
-    fontSize: 15,
-    letterSpacing: -0.3,
+    fontFamily: family,
+    fontSize: 14,
     color: AppColors.secondary,
   );
   static const caption = TextStyle(
-    fontSize: 12,
-    letterSpacing: -0.1,
+    fontFamily: family,
+    fontSize: 11.5,
+    letterSpacing: 0.2,
     color: AppColors.secondary,
   );
   static const captionInk = TextStyle(
-    fontSize: 12,
+    fontFamily: family,
+    fontSize: 11.5,
     fontWeight: FontWeight.w500,
-    letterSpacing: -0.1,
+    letterSpacing: 0.2,
+    color: AppColors.ink,
+  );
+  static const label = TextStyle(
+    fontFamily: family,
+    fontSize: 13,
+    letterSpacing: 1.2,
     color: AppColors.ink,
   );
 }
@@ -48,8 +63,15 @@ class AppTheme {
     textTheme: CupertinoTextThemeData(
       primaryColor: AppColors.ink,
       textStyle: const CupertinoTextThemeData().textStyle.copyWith(
-        fontSize: 15,
-        letterSpacing: -0.3,
+        fontFamily: AppText.family,
+        fontSize: 14,
+        letterSpacing: 0,
+        color: AppColors.ink,
+      ),
+      actionTextStyle: const CupertinoTextThemeData().actionTextStyle.copyWith(
+        fontFamily: AppText.family,
+        fontSize: 14,
+        letterSpacing: 0,
         color: AppColors.ink,
       ),
     ),

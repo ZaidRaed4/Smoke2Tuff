@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:smoke2tuff/app.dart';
+import 'package:smoke2tuff/data/account.dart';
 import 'package:smoke2tuff/data/pack.dart';
 import 'package:smoke2tuff/data/storage/pack_storage.dart';
 import 'package:smoke2tuff/features/inventory/pack_crate.dart';
@@ -22,6 +23,12 @@ Pack testPack(String id, String brand, DateTime addedAt, {String? country}) =>
       ),
     );
 
+final signedIn = currentUserProvider.overrideWith(
+  (ref) => Stream.value(
+    const AppUser(uid: 'u1', email: 'sam@example.com', name: 'Sam'),
+  ),
+);
+
 void main() {
   setUp(() {
     TestWidgetsFlutterBinding.ensureInitialized()
@@ -36,13 +43,20 @@ void main() {
         .clearAccessibilityFeaturesTestValue();
   });
 
-  Future<void> pumpApp(WidgetTester tester, List<Pack> packs) async {
+  Future<void> pumpApp(
+    WidgetTester tester,
+    List<Pack> packs, {
+    bool signedOut = false,
+  }) async {
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          signedOut
+              ? currentUserProvider.overrideWith((ref) => Stream.value(null))
+              : signedIn,
           packStorageProvider.overrideWithValue(MemoryPackStorage(packs)),
         ],
         child: const Smoke2TuffApp(),
@@ -55,6 +69,31 @@ void main() {
     testPack('a', 'OLDER', DateTime(2026, 1, 1), country: 'Norway'),
     testPack('b', 'NEWER', DateTime(2026, 6, 1), country: 'Germany'),
   ];
+
+  testWidgets('signed out, the app asks to sign in', (tester) async {
+    await pumpApp(tester, const [], signedOut: true);
+
+    expect(find.text('SIGN IN'), findsOneWidget);
+    expect(find.text('FORGOT?'), findsOneWidget);
+    expect(find.byType(CupertinoTextField), findsNWidgets(2));
+
+    await tester.tap(find.text('NEW? CREATE ACCOUNT'));
+    await tester.pumpAndSettle();
+    expect(find.text('CREATE ACCOUNT'), findsOneWidget);
+    expect(find.text('FORGOT?'), findsNothing);
+    expect(find.byType(CupertinoTextField), findsNWidgets(3));
+  });
+
+  testWidgets('the me tab shows the account and pack count', (tester) async {
+    await pumpApp(tester, shelf);
+
+    await tester.tap(find.bySemanticsLabel('me'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sam'), findsOneWidget);
+    expect(find.text('sam@example.com'), findsOneWidget);
+    expect(find.text('2 packs'), findsOneWidget);
+    expect(find.text('sign out'), findsOneWidget);
+  });
 
   testWidgets('an empty shelf asks for the first pack', (tester) async {
     await pumpApp(tester, const []);
