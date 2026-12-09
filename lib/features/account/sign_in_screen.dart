@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/paper.dart';
 import '../../core/sticker_logo.dart';
 import '../../core/theme.dart';
 import '../../data/account.dart';
@@ -111,7 +112,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     final message = _error ?? _notice;
 
     return CupertinoPageScaffold(
-      backgroundColor: AppColors.paper,
+      backgroundColor: AppColors.background,
       child: SafeArea(
         child: CustomScrollView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -119,30 +120,13 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             SliverFillRemaining(
               hasScrollBody: false,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 18, 24, 24),
+                padding: const EdgeInsets.fromLTRB(24, 10, 24, 24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Text(
-                          '2T-SHELF',
-                          style: AppText.label.copyWith(
-                            fontSize: 11,
-                            color: AppColors.paperDim,
-                            letterSpacing: 0.4,
-                          ),
-                        ),
-                        const Spacer(),
-                        Text(
-                          'v0.1',
-                          style: AppText.label.copyWith(
-                            fontSize: 11,
-                            color: AppColors.paperDim,
-                            letterSpacing: 0.4,
-                          ),
-                        ),
-                      ],
+                    const TopBar(
+                      left: '2T-SHELF',
+                      right: Text('v0.1', style: AppText.tag),
                     ),
                     const Spacer(flex: 3),
                     const StickerLogo(height: 72),
@@ -167,12 +151,12 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                           letterSpacing: 0.6,
                           color: _error != null
                               ? AppColors.danger
-                              : AppColors.paperDim,
+                              : AppColors.secondary,
                         ),
                       ),
                     ],
                     const SizedBox(height: 28),
-                    _SubmitBar(
+                    InkButton(
                       label: _creating ? 'CREATE ACCOUNT' : 'SIGN IN',
                       busy: _busy,
                       onTap: _ready ? _submit : null,
@@ -182,7 +166,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Flexible(
-                          child: _TextAction(
+                          child: TextAction(
                             label: _creating
                                 ? 'HAVE AN ACCOUNT? SIGN IN'
                                 : 'NEW? CREATE ACCOUNT',
@@ -191,7 +175,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                         ),
                         const SizedBox(width: 16),
                         if (!_creating)
-                          _TextAction(
+                          TextAction(
                             label: 'FORGOT?',
                             dim: true,
                             onTap: _busy ? null : _reset,
@@ -236,7 +220,7 @@ class _Field extends StatelessWidget {
     return Container(
       height: 60,
       decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.paperInk, width: 1)),
+        border: Border(bottom: BorderSide(color: AppColors.ink, width: 1)),
       ),
       child: Row(
         children: [
@@ -247,7 +231,7 @@ class _Field extends StatelessWidget {
               style: AppText.label.copyWith(
                 fontSize: 12,
                 letterSpacing: 0.4,
-                color: AppColors.paperDim,
+                color: AppColors.secondary,
               ),
             ),
           ),
@@ -257,14 +241,14 @@ class _Field extends StatelessWidget {
               placeholder: label,
               placeholderStyle: AppText.label.copyWith(
                 fontSize: 15,
-                color: AppColors.paperDim,
+                color: AppColors.secondary,
               ),
               style: AppText.label.copyWith(
                 fontSize: 15,
                 letterSpacing: 0.4,
-                color: AppColors.paperInk,
+                color: AppColors.ink,
               ),
-              cursorColor: AppColors.paperInk,
+              cursorColor: AppColors.ink,
               decoration: null,
               padding: const EdgeInsets.symmetric(vertical: 16),
               keyboardType: keyboardType,
@@ -279,89 +263,6 @@ class _Field extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _SubmitBar extends StatelessWidget {
-  const _SubmitBar({
-    required this.label,
-    required this.busy,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool busy;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: label,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: AnimatedOpacity(
-          duration: const Duration(milliseconds: 150),
-          opacity: onTap != null || busy ? 1 : 0.4,
-          child: Container(
-            height: 58,
-            color: AppColors.paperInk,
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Row(
-              children: [
-                ExcludeSemantics(
-                  child: Text(
-                    label,
-                    style: AppText.label.copyWith(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 2,
-                      color: AppColors.paper,
-                    ),
-                  ),
-                ),
-                const Spacer(),
-                busy
-                    ? const CupertinoActivityIndicator(color: AppColors.paper)
-                    : const Icon(
-                        CupertinoIcons.arrow_right,
-                        size: 20,
-                        color: AppColors.paper,
-                      ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _TextAction extends StatelessWidget {
-  const _TextAction({required this.label, this.onTap, this.dim = false});
-
-  final String label;
-  final VoidCallback? onTap;
-  final bool dim;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Text(
-          label,
-          style: AppText.label.copyWith(
-            fontSize: 12,
-            letterSpacing: 1.2,
-            color: dim ? AppColors.paperDim : AppColors.paperInk,
-          ),
-        ),
       ),
     );
   }

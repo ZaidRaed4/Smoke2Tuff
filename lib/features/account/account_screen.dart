@@ -5,6 +5,7 @@ import '../../core/glass.dart';
 import '../../core/theme.dart';
 import '../../data/account.dart';
 import '../../data/pack_repository.dart';
+import '../../core/app_icons.dart';
 
 class AccountScreen extends ConsumerWidget {
   const AccountScreen({super.key});
@@ -53,7 +54,7 @@ class AccountScreen extends ConsumerWidget {
             child: Column(
               children: [
                 _Row(
-                  icon: CupertinoIcons.cube,
+                  icon: AppIcon.shelf,
                   label: 'on my shelf',
                   value: count == 1 ? '1 pack' : '$count packs',
                   last: true,
@@ -70,7 +71,7 @@ class AccountScreen extends ConsumerWidget {
               child: Center(
                 child: Text(
                   'sign out',
-                  style: AppText.body.copyWith(color: const Color(0xFFC0392B)),
+                  style: AppText.body.copyWith(color: AppColors.danger),
                 ),
               ),
             ),
@@ -89,7 +90,7 @@ class _Row extends StatelessWidget {
     this.last = false,
   });
 
-  final IconData icon;
+  final AppIcon icon;
   final String label;
   final String value;
   final bool last;
@@ -107,7 +108,7 @@ class _Row extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(icon, size: 18, color: AppColors.ink),
+          Icon(icon.line, size: 20, color: AppColors.ink),
           const SizedBox(width: 12),
           Text(label, style: AppText.body),
           const Spacer(),

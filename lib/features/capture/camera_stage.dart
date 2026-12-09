@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../core/glass.dart';
 import '../../core/theme.dart';
 import '../../data/pack.dart';
+import '../../core/app_icons.dart';
 
 class Shot {
   const Shot(this.bytes, {this.box, this.guide});
@@ -190,7 +191,7 @@ class _CameraStageState extends State<CameraStage> with WidgetsBindingObserver {
               Expanded(
                 child: Center(
                   child: GlassIconButton(
-                    icon: CupertinoIcons.photo,
+                    icon: AppIcon.photo,
                     onTap: _pickFromLibrary,
                   ),
                 ),

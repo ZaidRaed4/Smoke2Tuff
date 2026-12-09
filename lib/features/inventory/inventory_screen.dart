@@ -9,6 +9,7 @@ import '../pack_detail/pack_detail_screen.dart';
 import 'pack_carousel.dart';
 import 'pack_crate.dart';
 import 'sort_wheel.dart';
+import '../../core/app_icons.dart';
 
 enum InventoryView { single, crate }
 
@@ -66,9 +67,15 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                 GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () => openCapture(context),
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 4),
-                    child: Text('add', style: AppText.captionInk),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      children: [
+                        Icon(AppIcon.add.line, size: 13, color: AppColors.ink),
+                        const SizedBox(width: 5),
+                        const Text('add', style: AppText.captionInk),
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -172,17 +179,20 @@ class EmptyShelf extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.only(bottom: 118),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 118),
       child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(CupertinoIcons.cube, size: 40, color: AppColors.secondary),
-            SizedBox(height: 14),
-            Text('your shelf is empty', style: AppText.body),
-            SizedBox(height: 4),
-            Text('tap add to scan your first pack', style: AppText.caption),
+            Icon(AppIcon.shelf.line, size: 44, color: AppColors.secondary),
+            const SizedBox(height: 14),
+            const Text('your shelf is empty', style: AppText.body),
+            const SizedBox(height: 4),
+            const Text(
+              'tap add to scan your first pack',
+              style: AppText.caption,
+            ),
           ],
         ),
       ),

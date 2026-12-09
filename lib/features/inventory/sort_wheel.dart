@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/glass.dart';
 import '../../core/theme.dart';
 import '../../data/pack_repository.dart';
+import '../../core/app_icons.dart';
 
 class SortWheel extends ConsumerStatefulWidget {
   const SortWheel({super.key});
@@ -38,41 +39,39 @@ class _SortWheelState extends ConsumerState<SortWheel> {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: _stepForward,
-      child: Glass(
-        child: SizedBox(
-          height: 50,
-          child: Row(
-            children: [
-              const SizedBox(width: 20),
-              Expanded(
-                child: ListWheelScrollView.useDelegate(
-                  controller: _controller,
-                  itemExtent: 22,
-                  diameterRatio: 1.1,
-                  perspective: 0.006,
-                  overAndUnderCenterOpacity: 0.3,
-                  physics: const FixedExtentScrollPhysics(),
-                  onSelectedItemChanged: (i) =>
-                      ref.read(packSortProvider.notifier).select(_options[i]),
-                  childDelegate: ListWheelChildBuilderDelegate(
-                    childCount: _options.length,
-                    builder: (context, i) => Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        'sorted by ${_options[i].label}',
-                        style: AppText.body,
+      child: GlassPress(
+        child: Glass(
+          child: SizedBox(
+            height: 50,
+            child: Row(
+              children: [
+                const SizedBox(width: 20),
+                Expanded(
+                  child: ListWheelScrollView.useDelegate(
+                    controller: _controller,
+                    itemExtent: 22,
+                    diameterRatio: 1.1,
+                    perspective: 0.006,
+                    overAndUnderCenterOpacity: 0.3,
+                    physics: const FixedExtentScrollPhysics(),
+                    onSelectedItemChanged: (i) =>
+                        ref.read(packSortProvider.notifier).select(_options[i]),
+                    childDelegate: ListWheelChildBuilderDelegate(
+                      childCount: _options.length,
+                      builder: (context, i) => Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'sorted by ${_options[i].label}',
+                          style: AppText.body,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              const Icon(
-                CupertinoIcons.arrow_up_arrow_down,
-                size: 15,
-                color: AppColors.secondary,
-              ),
-              const SizedBox(width: 20),
-            ],
+                Icon(AppIcon.sort.line, size: 19, color: AppColors.secondary),
+                const SizedBox(width: 20),
+              ],
+            ),
           ),
         ),
       ),

@@ -5,6 +5,7 @@ import '../../core/theme.dart';
 import '../../data/pack.dart';
 import '../pack_viewer/pack_box.dart';
 import 'capture_screen.dart';
+import '../../core/app_icons.dart';
 
 class PackDetails {
   const PackDetails({
@@ -98,15 +99,9 @@ class _PackDetailsFormState extends State<PackDetailsForm> {
           children: [
             Row(
               children: [
-                GlassIconButton(
-                  icon: CupertinoIcons.chevron_back,
-                  onTap: widget.onBack,
-                ),
+                GlassIconButton(icon: AppIcon.back, onTap: widget.onBack),
                 const Spacer(),
-                GlassIconButton(
-                  icon: CupertinoIcons.xmark,
-                  onTap: widget.onClose,
-                ),
+                GlassIconButton(icon: AppIcon.close, onTap: widget.onClose),
               ],
             ),
             const SizedBox(height: 4),

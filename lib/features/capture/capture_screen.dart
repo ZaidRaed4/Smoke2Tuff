@@ -13,6 +13,7 @@ import 'camera_stage.dart';
 import 'corner_editor.dart';
 import 'pack_details_form.dart';
 import 'photo_processing.dart';
+import '../../core/app_icons.dart';
 
 Future<void> openCapture(BuildContext context) {
   return Navigator.of(context).push(
@@ -234,7 +235,7 @@ class _CaptureFlowState extends ConsumerState<CaptureFlow> {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
               child: Row(
                 children: [
-                  GlassIconButton(icon: CupertinoIcons.xmark, onTap: _close),
+                  GlassIconButton(icon: AppIcon.close, onTap: _close),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(

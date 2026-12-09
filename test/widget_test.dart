@@ -120,7 +120,7 @@ void main() {
   testWidgets('view toggle switches to the crate', (tester) async {
     await pumpApp(tester, shelf);
 
-    await tester.tap(find.byIcon(CupertinoIcons.square_stack));
+    await tester.tap(find.bySemanticsLabel('crate'));
     await tester.pumpAndSettle();
 
     final crate = tester.widget<IgnorePointer>(

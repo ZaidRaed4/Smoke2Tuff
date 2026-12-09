@@ -5,6 +5,7 @@ import '../../core/theme.dart';
 import '../account/account_screen.dart';
 import '../collections/collections_screen.dart';
 import '../inventory/inventory_screen.dart';
+import '../../core/app_icons.dart';
 
 enum RootTab { inventory, collections, me }
 
@@ -56,7 +57,14 @@ class _RootScreenState extends State<RootScreen> {
                 minimum: const EdgeInsets.only(bottom: 18),
                 child: Row(
                   children: [
-                    _TabPill(
+                    GlassSegments(
+                      values: RootTab.values,
+                      icons: const {
+                        RootTab.inventory: AppIcon.shelf,
+                        RootTab.collections: AppIcon.collection,
+                        RootTab.me: AppIcon.me,
+                      },
+                      labels: {for (final t in RootTab.values) t: t.name},
                       current: _tab,
                       onSelect: (t) => setState(() => _tab = t),
                     ),
@@ -66,7 +74,16 @@ class _RootScreenState extends State<RootScreen> {
                       duration: const Duration(milliseconds: 200),
                       child: IgnorePointer(
                         ignoring: _tab != RootTab.inventory,
-                        child: _ViewToggle(
+                        child: GlassSegments(
+                          values: InventoryView.values,
+                          icons: const {
+                            InventoryView.single: AppIcon.one,
+                            InventoryView.crate: AppIcon.crate,
+                          },
+                          labels: const {
+                            InventoryView.single: 'one at a time',
+                            InventoryView.crate: 'crate',
+                          },
                           current: _view,
                           onSelect: (v) => setState(() => _view = v),
                         ),
@@ -78,133 +95,6 @@ class _RootScreenState extends State<RootScreen> {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _TabPill extends StatelessWidget {
-  const _TabPill({required this.current, required this.onSelect});
-
-  final RootTab current;
-  final ValueChanged<RootTab> onSelect;
-
-  static const _icons = {
-    RootTab.inventory: CupertinoIcons.cube,
-    RootTab.collections: CupertinoIcons.square_grid_2x2,
-    RootTab.me: CupertinoIcons.person,
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    return Glass(
-      dark: true,
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final tab in RootTab.values)
-            Semantics(
-              button: true,
-              selected: tab == current,
-              label: tab.name,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => onSelect(tab),
-                child: SizedBox(
-                  width: 46,
-                  height: 42,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        _icons[tab],
-                        size: 20,
-                        color: tab == current
-                            ? const Color(0xFFFFFFFF)
-                            : const Color(0x73FFFFFF),
-                      ),
-                      const SizedBox(height: 4),
-                      AnimatedOpacity(
-                        opacity: tab == current ? 1 : 0,
-                        duration: const Duration(milliseconds: 200),
-                        child: Container(
-                          width: 4,
-                          height: 4,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFFFFFFF),
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ViewToggle extends StatelessWidget {
-  const _ViewToggle({required this.current, required this.onSelect});
-
-  final InventoryView current;
-  final ValueChanged<InventoryView> onSelect;
-
-  static const _icons = {
-    InventoryView.single: CupertinoIcons.ellipsis,
-    InventoryView.crate: CupertinoIcons.square_stack,
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    return Glass(
-      padding: const EdgeInsets.all(4),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final view in InventoryView.values)
-            Semantics(
-              button: true,
-              selected: view == current,
-              label: view == InventoryView.single ? 'one at a time' : 'crate',
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => onSelect(view),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOut,
-                  width: 46,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: view == current
-                        ? const Color(0xFFFFFFFF)
-                        : const Color(0x00FFFFFF),
-                    borderRadius: BorderRadius.circular(999),
-                    boxShadow: view == current
-                        ? const [
-                            BoxShadow(
-                              color: Color(0x14000000),
-                              blurRadius: 8,
-                              offset: Offset(0, 2),
-                            ),
-                          ]
-                        : null,
-                  ),
-                  child: Icon(
-                    _icons[view],
-                    size: 19,
-                    color: view == current
-                        ? AppColors.ink
-                        : AppColors.secondary,
-                  ),
-                ),
-              ),
-            ),
-        ],
       ),
     );
   }

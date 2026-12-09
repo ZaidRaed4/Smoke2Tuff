@@ -6,6 +6,7 @@ import '../../core/theme.dart';
 import '../../data/pack.dart';
 import '../../data/pack_repository.dart';
 import '../pack_viewer/pack_box.dart';
+import '../../core/app_icons.dart';
 
 Future<void> openPackDetail(BuildContext context, Pack pack) {
   return Navigator.of(context).push(
@@ -98,12 +99,12 @@ class PackDetailScreen extends ConsumerWidget {
             Row(
               children: [
                 GlassIconButton(
-                  icon: CupertinoIcons.chevron_back,
+                  icon: AppIcon.back,
                   onTap: () => Navigator.of(context).pop(),
                 ),
                 const Spacer(),
                 GlassIconButton(
-                  icon: CupertinoIcons.ellipsis,
+                  icon: AppIcon.more,
                   onTap: () => _showActions(context, ref),
                 ),
               ],
