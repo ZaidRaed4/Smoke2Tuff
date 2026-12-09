@@ -5,17 +5,20 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
 import '../pack.dart';
+import 'face_files.dart';
 import 'pack_storage.dart';
 
 class FirestorePackStorage implements PackStorage {
-  FirestorePackStorage(this._user);
+  FirestorePackStorage(this._user, this._files);
 
   factory FirestorePackStorage.forUser(String uid) => FirestorePackStorage(
     FirebaseFirestore.instance.collection('users').doc(uid),
+    openFaceFiles(uid),
   );
 
   final DocumentReference<Map<String, dynamic>> _user;
-  final _bytes = <String, Uint8List>{};
+  final FaceFiles _files;
+  final _fresh = <String, Uint8List>{};
 
   CollectionReference<Map<String, dynamic>> get _packs =>
       _user.collection('packs');
@@ -46,7 +49,8 @@ class FirestorePackStorage implements PackStorage {
 
   @override
   Future<void> deletePack(String packId) async {
-    _bytes.removeWhere((key, _) => key.startsWith('$packId/'));
+    _fresh.removeWhere((key, _) => key.startsWith('$packId/'));
+    unawaited(_files.deletePack(packId));
     final batch = _user.firestore.batch();
     for (final face in PackFace.values) {
       batch.delete(_faces(packId).doc(face.name));
@@ -58,7 +62,8 @@ class FirestorePackStorage implements PackStorage {
   @override
   Future<String> writeFace(String packId, PackFace face, Uint8List jpeg) async {
     final key = '$packId/${face.name}';
-    _bytes[key] = jpeg;
+    _fresh[key] = jpeg;
+    await _files.write(key, jpeg);
     await FaceImage(key, this, () async => jpeg).evict();
     _commit(_faces(packId).doc(face.name).set({'jpeg': Blob(jpeg)}));
     return key;
@@ -68,20 +73,31 @@ class FirestorePackStorage implements PackStorage {
   ImageProvider face(String key) => FaceImage(key, this, () => _load(key));
 
   Future<Uint8List> _load(String key) async {
-    final cached = _bytes[key];
-    if (cached != null) return cached;
-    final [packId, face] = key.split('/');
-    final doc = _faces(packId).doc(face);
-    DocumentSnapshot<Map<String, dynamic>>? snapshot;
     try {
-      snapshot = await doc.get(const GetOptions(source: Source.cache));
-    } on FirebaseException {
-      snapshot = null;
+      return await loadFace(
+        key,
+        fresh: _fresh,
+        files: _files,
+        download: () => _download(key),
+      );
+    } on Object catch (error) {
+      _commit(
+        _user.set({
+          'photoError': '$key: $error',
+          'photoErrorAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true)),
+      );
+      rethrow;
     }
-    if (snapshot == null || !snapshot.exists) snapshot = await doc.get();
+  }
+
+  Future<Uint8List?> _download(String key) async {
+    final [packId, face] = key.split('/');
+    final snapshot = await _faces(
+      packId,
+    ).doc(face).get().timeout(const Duration(seconds: 20));
     final blob = snapshot.data()?['jpeg'];
-    if (blob is! Blob) throw StateError('photo $key is missing');
-    return _bytes[key] = blob.bytes;
+    return blob is Blob ? blob.bytes : null;
   }
 
   void _commit(Future<void> write) => unawaited(
