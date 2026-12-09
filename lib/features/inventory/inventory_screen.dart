@@ -1,0 +1,191 @@
+import 'package:flutter/cupertino.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/theme.dart';
+import '../../data/pack.dart';
+import '../../data/pack_repository.dart';
+import '../capture/capture_screen.dart';
+import '../pack_detail/pack_detail_screen.dart';
+import 'pack_carousel.dart';
+import 'pack_crate.dart';
+import 'sort_wheel.dart';
+
+enum InventoryView { single, crate }
+
+class InventoryScreen extends ConsumerStatefulWidget {
+  const InventoryScreen({super.key, required this.view});
+
+  final InventoryView view;
+
+  @override
+  ConsumerState<InventoryScreen> createState() => _InventoryScreenState();
+}
+
+class _InventoryScreenState extends ConsumerState<InventoryScreen> {
+  final _pageController = PageController(viewportFraction: 0.5);
+  int _index = 0;
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  void _openPack(Pack pack) => openPackDetail(context, pack);
+
+  @override
+  Widget build(BuildContext context) {
+    final packs = ref.watch(sortedPacksProvider);
+
+    ref.listen(packSortProvider, (_, _) {
+      setState(() => _index = 0);
+      if (_pageController.hasClients) _pageController.jumpToPage(0);
+    });
+
+    final current = packs.isEmpty
+        ? null
+        : packs[_index.clamp(0, packs.length - 1)];
+
+    return SafeArea(
+      bottom: false,
+      child: Column(
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(20, 8, 20, 0),
+            child: SortWheel(),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(30, 12, 30, 0),
+            child: Row(
+              children: [
+                Text(
+                  packs.length == 1 ? '1 pack' : '${packs.length} packs',
+                  style: AppText.caption,
+                ),
+                const Spacer(),
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => openCapture(context),
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 4),
+                    child: Text('add', style: AppText.captionInk),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: packs.isEmpty
+                ? const EmptyShelf()
+                : Stack(
+                    children: [
+                      _FadeSwitch(
+                        visible: widget.view == InventoryView.single,
+                        child: Column(
+                          children: [
+                            Expanded(
+                              child: PackCarousel(
+                                packs: packs,
+                                controller: _pageController,
+                                currentIndex: _index,
+                                onPageChanged: (i) =>
+                                    setState(() => _index = i),
+                                onOpen: _openPack,
+                              ),
+                            ),
+                            _PackCaption(pack: current!),
+                            const SizedBox(height: 16),
+                            CarouselProgress(
+                              controller: _pageController,
+                              count: packs.length,
+                            ),
+                            const SizedBox(height: 118),
+                          ],
+                        ),
+                      ),
+                      _FadeSwitch(
+                        visible: widget.view == InventoryView.crate,
+                        child: PackCrate(packs: packs, onOpen: _openPack),
+                      ),
+                    ],
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PackCaption extends StatelessWidget {
+  const _PackCaption({required this.pack});
+  final Pack pack;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 42,
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 220),
+        child: Column(
+          key: ValueKey(pack.id),
+          children: [
+            Text(pack.brand, style: AppText.body),
+            const SizedBox(height: 3),
+            Text(
+              [
+                pack.variant,
+                pack.country,
+              ].whereType<String>().join(' · ').toLowerCase(),
+              style: AppText.caption,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FadeSwitch extends StatelessWidget {
+  const _FadeSwitch({required this.visible, required this.child});
+
+  final bool visible;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned.fill(
+      child: IgnorePointer(
+        ignoring: !visible,
+        child: AnimatedOpacity(
+          opacity: visible ? 1 : 0,
+          duration: const Duration(milliseconds: 280),
+          curve: Curves.easeOut,
+          child: TickerMode(enabled: visible, child: child),
+        ),
+      ),
+    );
+  }
+}
+
+class EmptyShelf extends StatelessWidget {
+  const EmptyShelf({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.only(bottom: 118),
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(CupertinoIcons.cube, size: 40, color: AppColors.secondary),
+            SizedBox(height: 14),
+            Text('your shelf is empty', style: AppText.body),
+            SizedBox(height: 4),
+            Text('tap add to scan your first pack', style: AppText.caption),
+          ],
+        ),
+      ),
+    );
+  }
+}

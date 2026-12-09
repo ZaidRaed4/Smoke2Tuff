@@ -1,0 +1,24 @@
+name: smoke2tuff
+description: "A personal shelf of scanned cigarette packs, viewable in 3D."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.9.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  camera: ^0.12.0+1
+  cupertino_icons: ^1.0.8
+  flutter_riverpod: ^3.3.2
+  go_router: ^17.2.3
+  image: ^4.13.1
+  image_picker: ^1.2.2
+  path_provider: ^2.1.5
+  vector_math: ^2.2.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
