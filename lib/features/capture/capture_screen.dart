@@ -282,11 +282,14 @@ class _CaptureFlowState extends ConsumerState<CaptureFlow> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(_face.name, style: AppText.body.copyWith(color: white)),
+                  Text(
+                    _face.name,
+                    style: context.text.body.copyWith(color: white),
+                  ),
                   const SizedBox(width: 10),
                   Text(
                     '$step/${PackFace.values.length}',
-                    style: AppText.body.copyWith(
+                    style: context.text.body.copyWith(
                       color: const Color(0xB3FFFFFF),
                     ),
                   ),
@@ -302,7 +305,7 @@ class _CaptureFlowState extends ConsumerState<CaptureFlow> {
             textAlign: TextAlign.center,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppText.caption.copyWith(
+            style: context.text.caption.copyWith(
               color: white,
               shadows: const [Shadow(color: Color(0x99000000), blurRadius: 6)],
             ),
@@ -346,9 +349,9 @@ class _SizeChooser extends StatelessWidget {
                   ),
                   child: Text(
                     size.label.toLowerCase(),
-                    style: AppText.caption.copyWith(
+                    style: context.text.caption.copyWith(
                       color: size == value
-                          ? AppColors.ink
+                          ? AppPalette.light.ink
                           : const Color(0xCCFFFFFF),
                     ),
                   ),
@@ -381,7 +384,9 @@ class FaceStrip extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final storage = ref.watch(packStorageProvider);
     const scale = 0.5;
-    final line = dark ? const Color(0x99FFFFFF) : const Color(0x33000000);
+    final line = dark
+        ? const Color(0x99FFFFFF)
+        : context.colors.ink.withValues(alpha: 0.2);
     return SizedBox(
       height: 54,
       child: Row(
@@ -404,7 +409,9 @@ class FaceStrip extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(3),
                       border: Border.all(
                         color: face == current
-                            ? (dark ? const Color(0xFFFFFFFF) : AppColors.ink)
+                            ? (dark
+                                  ? const Color(0xFFFFFFFF)
+                                  : context.colors.ink)
                             : line,
                         width: face == current ? 1.5 : 1,
                       ),

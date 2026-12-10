@@ -24,12 +24,12 @@ class ShufflePill extends StatelessWidget {
               height: 50,
               child: Row(
                 children: [
-                  const Text('shuffle the table', style: AppText.body),
+                  Text('shuffle the table', style: context.text.body),
                   const Spacer(),
                   Icon(
                     AppIcon.shuffle.line,
                     size: 19,
-                    color: AppColors.secondary,
+                    color: context.colors.secondary,
                   ),
                 ],
               ),

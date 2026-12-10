@@ -112,7 +112,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     final message = _error ?? _notice;
 
     return CupertinoPageScaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.colors.background,
       child: SafeArea(
         child: CustomScrollView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -124,9 +124,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const TopBar(
+                    TopBar(
                       left: '2T-SHELF',
-                      right: Text('v0.1', style: AppText.tag),
+                      right: Text('v0.1', style: context.text.tag),
                     ),
                     const Spacer(flex: 3),
                     const StickerLogo(height: 72),
@@ -146,12 +146,12 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       const SizedBox(height: 14),
                       Text(
                         message.toUpperCase(),
-                        style: AppText.label.copyWith(
+                        style: context.text.label.copyWith(
                           fontSize: 11,
                           letterSpacing: 0.6,
                           color: _error != null
-                              ? AppColors.danger
-                              : AppColors.secondary,
+                              ? context.colors.danger
+                              : context.colors.secondary,
                         ),
                       ),
                     ],
@@ -219,8 +219,8 @@ class _Field extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: 60,
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.ink, width: 1)),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: context.colors.ink, width: 1)),
       ),
       child: Row(
         children: [
@@ -228,10 +228,10 @@ class _Field extends StatelessWidget {
             width: 38,
             child: Text(
               number,
-              style: AppText.label.copyWith(
+              style: context.text.label.copyWith(
                 fontSize: 12,
                 letterSpacing: 0.4,
-                color: AppColors.secondary,
+                color: context.colors.secondary,
               ),
             ),
           ),
@@ -239,16 +239,16 @@ class _Field extends StatelessWidget {
             child: CupertinoTextField(
               controller: controller,
               placeholder: label,
-              placeholderStyle: AppText.label.copyWith(
+              placeholderStyle: context.text.label.copyWith(
                 fontSize: 15,
-                color: AppColors.secondary,
+                color: context.colors.secondary,
               ),
-              style: AppText.label.copyWith(
+              style: context.text.label.copyWith(
                 fontSize: 15,
                 letterSpacing: 0.4,
-                color: AppColors.ink,
+                color: context.colors.ink,
               ),
-              cursorColor: AppColors.ink,
+              cursorColor: context.colors.ink,
               decoration: null,
               padding: const EdgeInsets.symmetric(vertical: 16),
               keyboardType: keyboardType,

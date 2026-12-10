@@ -124,7 +124,9 @@ class _CornerEditorState extends State<CornerEditor> {
           const SizedBox(height: 10),
           Text(
             "drag the corners onto the pack's edges",
-            style: AppText.caption.copyWith(color: const Color(0xB3FFFFFF)),
+            style: context.text.caption.copyWith(
+              color: const Color(0xB3FFFFFF),
+            ),
           ),
           const SizedBox(height: 14),
           SizedBox(
@@ -136,7 +138,7 @@ class _CornerEditorState extends State<CornerEditor> {
                   onPressed: widget.onRetake,
                   child: Text(
                     'retake',
-                    style: AppText.body.copyWith(
+                    style: context.text.body.copyWith(
                       color: const Color(0xFFFFFFFF),
                     ),
                   ),
@@ -152,7 +154,12 @@ class _CornerEditorState extends State<CornerEditor> {
                       color: const Color(0xFFFFFFFF),
                       borderRadius: BorderRadius.circular(999),
                     ),
-                    child: const Text('use photo', style: AppText.body),
+                    child: Text(
+                      'use photo',
+                      style: context.text.body.copyWith(
+                        color: AppPalette.light.ink,
+                      ),
+                    ),
                   ),
                 ),
               ],

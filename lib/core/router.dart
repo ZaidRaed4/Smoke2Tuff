@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -22,10 +23,16 @@ class HomeGate extends ConsumerWidget {
       duration: const Duration(milliseconds: 250),
       child: switch (user) {
         AsyncData(value: final user?) => RootScreen(key: ValueKey(user.uid)),
-        AsyncData() || AsyncError() => const SignInScreen(),
-        _ => const CupertinoPageScaffold(
-          backgroundColor: AppColors.background,
-          child: Center(child: CupertinoActivityIndicator()),
+        AsyncData() || AsyncError() => CupertinoTheme(
+          data: AppTheme.of(AppPalette.light),
+          child: AnnotatedRegion<SystemUiOverlayStyle>(
+            value: AppPalette.light.statusBar,
+            child: const SignInScreen(),
+          ),
+        ),
+        _ => CupertinoPageScaffold(
+          backgroundColor: context.colors.background,
+          child: const Center(child: CupertinoActivityIndicator()),
         ),
       },
     );

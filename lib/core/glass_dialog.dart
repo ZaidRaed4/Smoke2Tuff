@@ -21,7 +21,7 @@ Future<bool> askFirst(
       ),
       _DialogButton(
         label: confirm,
-        fill: AppColors.danger,
+        fill: context.colors.danger,
         onTap: () => Navigator.of(context).pop(true),
       ),
     ],
@@ -86,7 +86,7 @@ Future<T?> _show<T>(
                 Text(
                   title,
                   textAlign: TextAlign.center,
-                  style: AppText.body.copyWith(
+                  style: context.text.body.copyWith(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                   ),
@@ -96,10 +96,10 @@ Future<T?> _show<T>(
                   Text(
                     message,
                     textAlign: TextAlign.center,
-                    style: AppText.body.copyWith(
+                    style: context.text.body.copyWith(
                       fontSize: 13,
                       height: 1.45,
-                      color: AppColors.ink.withValues(alpha: 0.7),
+                      color: context.colors.ink.withValues(alpha: 0.7),
                     ),
                   ),
                 ],
@@ -130,7 +130,7 @@ class _DialogButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const ink = AppColors.ink;
+    final ink = context.colors.ink;
     return Semantics(
       container: true,
       button: true,
@@ -147,7 +147,7 @@ class _DialogButton extends StatelessWidget {
             ),
             child: Text(
               label,
-              style: AppText.body.copyWith(
+              style: context.text.body.copyWith(
                 fontWeight: FontWeight.w700,
                 color: fill == null ? ink : const Color(0xFFFFFFFF),
               ),

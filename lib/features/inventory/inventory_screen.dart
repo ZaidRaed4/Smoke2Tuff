@@ -84,7 +84,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
               children: [
                 Text(
                   onTable ? '$count · drag to move' : count,
-                  style: AppText.caption,
+                  style: context.text.caption,
                 ),
                 const Spacer(),
                 GestureDetector(
@@ -94,9 +94,13 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     child: Row(
                       children: [
-                        Icon(AppIcon.add.line, size: 13, color: AppColors.ink),
+                        Icon(
+                          AppIcon.add.line,
+                          size: 13,
+                          color: context.colors.ink,
+                        ),
                         const SizedBox(width: 5),
-                        const Text('add', style: AppText.captionInk),
+                        Text('add', style: context.text.captionInk),
                       ],
                     ),
                   ),
@@ -171,14 +175,14 @@ class _PackCaption extends StatelessWidget {
         child: Column(
           key: ValueKey(pack.id),
           children: [
-            Text(pack.brand, style: AppText.body),
+            Text(pack.brand, style: context.text.body),
             const SizedBox(height: 3),
             Text(
               [
                 pack.variant,
                 pack.country,
               ].whereType<String>().join(' · ').toLowerCase(),
-              style: AppText.caption,
+              style: context.text.caption,
             ),
           ],
         ),
@@ -220,13 +224,13 @@ class EmptyShelf extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(AppIcon.shelf.line, size: 44, color: AppColors.secondary),
+            Icon(AppIcon.shelf.line, size: 44, color: context.colors.secondary),
             const SizedBox(height: 14),
-            const Text('your shelf is empty', style: AppText.body),
+            Text('your shelf is empty', style: context.text.body),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'tap add to scan your first pack',
-              style: AppText.caption,
+              style: context.text.caption,
             ),
           ],
         ),

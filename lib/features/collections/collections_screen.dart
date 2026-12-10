@@ -23,11 +23,11 @@ class CollectionsScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('collections', style: AppText.title),
+                  Text('collections', style: context.text.title),
                   const SizedBox(height: 4),
                   Text(
                     packs.length == 1 ? '1 pack' : '${packs.length} packs',
-                    style: AppText.caption,
+                    style: context.text.caption,
                   ),
                 ],
               ),
@@ -67,7 +67,7 @@ class CollectionsScreen extends ConsumerWidget {
                       const SizedBox(height: 6),
                       Text(
                         pack.brand,
-                        style: AppText.caption,
+                        style: context.text.caption,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),

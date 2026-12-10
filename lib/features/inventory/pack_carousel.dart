@@ -98,15 +98,15 @@ class CarouselProgress extends StatelessWidget {
               : (controller.pageOrInitial / (count - 1)).clamp(0.0, 1.0);
           return Stack(
             children: [
-              const Positioned.fill(
-                child: ColoredBox(color: AppColors.hairline),
+              Positioned.fill(
+                child: ColoredBox(color: context.colors.hairline),
               ),
               Positioned(
                 left: t * (_width - _segment),
                 width: _segment,
                 top: 0,
                 bottom: 0,
-                child: const ColoredBox(color: AppColors.ink),
+                child: ColoredBox(color: context.colors.ink),
               ),
             ],
           );

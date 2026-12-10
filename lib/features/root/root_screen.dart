@@ -30,11 +30,14 @@ class _RootScreenState extends State<RootScreen> {
 
     return CupertinoPageScaffold(
       child: DecoratedBox(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [AppColors.background, AppColors.backgroundBottom],
+            colors: [
+              context.colors.background,
+              context.colors.backgroundBottom,
+            ],
           ),
         ),
         child: Stack(

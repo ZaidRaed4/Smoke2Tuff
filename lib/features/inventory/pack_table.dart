@@ -7,6 +7,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:vector_math/vector_math_64.dart' as vm;
 
+import '../../core/theme.dart';
 import '../../data/pack.dart';
 import '../../data/table_layout.dart';
 import '../pack_viewer/pack_box.dart';
@@ -517,7 +518,12 @@ class _TablePack extends StatelessWidget {
               ),
               for (final (face, faceSize, local) in packSides(size, scale))
                 if (face != PackFace.back)
-                  ?_side(face, faceSize, model.multiplied(local)),
+                  ?_side(
+                    face,
+                    faceSize,
+                    model.multiplied(local),
+                    context.colors.packEdge,
+                  ),
             ],
           );
         },
@@ -525,7 +531,7 @@ class _TablePack extends StatelessWidget {
     );
   }
 
-  Widget? _side(PackFace face, Size size, Matrix4 transform) {
+  Widget? _side(PackFace face, Size size, Matrix4 transform, Color edge) {
     final quad = projectedCorners(transform, size);
     var area = 0.0;
     for (var i = 0; i < 4; i++) {
@@ -548,10 +554,12 @@ class _TablePack extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             PackFaceView(pack: item.pack, face: face),
-            if (shade > 0)
-              ColoredBox(
+            DecoratedBox(
+              decoration: BoxDecoration(
                 color: const Color(0xFF000000).withValues(alpha: shade),
+                border: Border.all(color: edge),
               ),
+            ),
           ],
         ),
       ),

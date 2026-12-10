@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:smoke2tuff/app.dart';
+import 'package:smoke2tuff/core/theme.dart';
 import 'package:smoke2tuff/data/account.dart';
+import 'package:smoke2tuff/data/dark_mode.dart';
 import 'package:smoke2tuff/data/pack.dart';
 import 'package:smoke2tuff/data/storage/pack_storage.dart';
 import 'package:smoke2tuff/data/table_layout.dart';
@@ -43,6 +45,16 @@ class FakeAccount implements Account {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class FakeDarkModeStore implements DarkModeStore {
+  bool dark = false;
+
+  @override
+  Future<bool> load() async => dark;
+
+  @override
+  Future<void> save(bool dark) async => this.dark = dark;
+}
+
 void main() {
   setUp(() {
     TestWidgetsFlutterBinding.ensureInitialized()
@@ -63,8 +75,11 @@ void main() {
     bool signedOut = false,
     TableLayoutStore? layouts,
     Account? account,
+    DarkModeStore? darkMode,
     AppUser? user,
   }) async {
+    final darkModes = darkMode ?? FakeDarkModeStore();
+    final startsDark = await darkModes.load();
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -77,6 +92,8 @@ void main() {
               ? currentUserProvider.overrideWith((ref) => Stream.value(user))
               : signedIn,
           accountProvider.overrideWithValue(account ?? FakeAccount()),
+          darkModeStoreProvider.overrideWithValue(darkModes),
+          startsDarkProvider.overrideWithValue(startsDark),
           packStorageProvider.overrideWithValue(MemoryPackStorage(packs)),
           tableLayoutStoreProvider.overrideWithValue(
             layouts ?? MemoryTableLayoutStore(),
@@ -225,6 +242,9 @@ void main() {
     }
   });
 
+  AppPalette colorsOf(WidgetTester tester, Type page) =>
+      tester.element(find.byType(page)).colors;
+
   testWidgets('without a name the profile page says Profile', (tester) async {
     await pumpApp(
       tester,
@@ -234,6 +254,46 @@ void main() {
     await tester.tap(find.bySemanticsLabel('profile'));
     await tester.pumpAndSettle();
     expect(find.text('Profile'), findsOneWidget);
+  });
+
+  testWidgets('dark mode switches every page and is remembered', (
+    tester,
+  ) async {
+    final phone = FakeDarkModeStore();
+    await pumpApp(tester, shelf, darkMode: phone);
+    await tester.tap(find.bySemanticsLabel('profile'));
+    await tester.pumpAndSettle();
+    expect(colorsOf(tester, AccountScreen).isDark, isFalse);
+
+    await tester.tap(find.bySemanticsLabel('menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('dark mode'));
+    await tester.pumpAndSettle();
+    expect(colorsOf(tester, AccountScreen).isDark, isTrue);
+    expect(find.text('dark mode'), findsOneWidget);
+    expect(phone.dark, isTrue);
+
+    await tester.tapAt(const Offset(40, 700));
+    await tester.pumpAndSettle();
+    expect(find.text('dark mode'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    await pumpApp(tester, shelf, darkMode: phone);
+    await tester.tap(find.byType(PackBox).first);
+    await tester.pumpAndSettle();
+    expect(colorsOf(tester, PackDetailScreen).isDark, isTrue);
+  });
+
+  testWidgets('the sign in page keeps its paper look in dark mode', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      const [],
+      signedOut: true,
+      darkMode: FakeDarkModeStore()..dark = true,
+    );
+    expect(tester.element(find.text('SIGN IN')).colors.isDark, isFalse);
   });
 
   testWidgets('signing out asks first', (tester) async {

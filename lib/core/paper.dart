@@ -15,7 +15,7 @@ class TopBar extends StatelessWidget {
       height: 32,
       child: Row(
         children: [
-          Text(left, style: AppText.tag),
+          Text(left, style: context.text.tag),
           const Spacer(),
           right,
         ],
@@ -49,27 +49,27 @@ class InkButton extends StatelessWidget {
           opacity: onTap != null || busy ? 1 : 0.4,
           child: Container(
             height: 58,
-            color: AppColors.ink,
+            color: context.colors.ink,
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Row(
               children: [
                 ExcludeSemantics(
                   child: Text(
                     label,
-                    style: AppText.heading.copyWith(
-                      color: AppColors.background,
+                    style: context.text.heading.copyWith(
+                      color: context.colors.background,
                     ),
                   ),
                 ),
                 const Spacer(),
                 busy
-                    ? const CupertinoActivityIndicator(
-                        color: AppColors.background,
+                    ? CupertinoActivityIndicator(
+                        color: context.colors.background,
                       )
                     : Icon(
                         AppIcon.arrow.line,
                         size: 20,
-                        color: AppColors.background,
+                        color: context.colors.background,
                       ),
               ],
             ),
@@ -103,10 +103,10 @@ class TextAction extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Text(
           label,
-          style: AppText.label.copyWith(
+          style: context.text.label.copyWith(
             fontSize: 12,
             fontWeight: bold ? FontWeight.w700 : null,
-            color: dim ? AppColors.secondary : AppColors.ink,
+            color: dim ? context.colors.secondary : context.colors.ink,
           ),
         ),
       ),

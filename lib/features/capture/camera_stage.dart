@@ -214,7 +214,7 @@ class _CameraStageState extends State<CameraStage> with WidgetsBindingObserver {
                   child: Text(
                     _error!,
                     textAlign: TextAlign.center,
-                    style: AppText.caption.copyWith(
+                    style: context.text.caption.copyWith(
                       color: const Color(0xFFFFFFFF),
                     ),
                   ),
@@ -283,7 +283,7 @@ class _CameraStageState extends State<CameraStage> with WidgetsBindingObserver {
                               ),
                               child: Text(
                                 'skip',
-                                style: AppText.body.copyWith(
+                                style: context.text.body.copyWith(
                                   color: const Color(0xFFFFFFFF),
                                 ),
                               ),

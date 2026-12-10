@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/router.dart';
 import 'core/theme.dart';
+import 'data/dark_mode.dart';
 import 'data/pack_repository.dart';
 
 class Smoke2TuffApp extends ConsumerWidget {
@@ -13,14 +14,18 @@ class Smoke2TuffApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     ref.listen(sortedPacksProvider, (_, _) {});
 
+    final colors = ref.watch(darkModeProvider)
+        ? AppPalette.dark
+        : AppPalette.light;
+
     return CupertinoApp.router(
       title: 'Smoke2Tuff',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.cupertino,
+      theme: AppTheme.of(colors),
       scrollBehavior: const AppScrollBehavior(),
       routerConfig: appRouter,
       builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle.dark,
+        value: colors.statusBar,
         child: child!,
       ),
     );

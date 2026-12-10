@@ -47,19 +47,26 @@ class Glass extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shape = BorderRadius.circular(radius);
+    final darkPage = context.colors.isDark;
+    final dim = dark || darkPage;
+    final fill = switch ((thick, darkPage)) {
+      _ when dark => const [Color(0xB32A2927), Color(0xCC121211)],
+      (true, true) => const [Color(0xD93A3936), Color(0xE62A2926)],
+      (true, false) => const [Color(0xD9FAF9F6), Color(0xCCF0EEE9)],
+      (false, true) => const [Color(0x24FFFFFF), Color(0x0FFFFFFF)],
+      (false, false) => const [Color(0x33FFFFFF), Color(0x0DFFFFFF)],
+    };
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: shape,
         boxShadow: [
           BoxShadow(
-            color: const Color(
-              0xFF000000,
-            ).withValues(alpha: dark ? 0.28 : 0.08),
+            color: const Color(0xFF000000).withValues(alpha: dim ? 0.28 : 0.08),
             blurRadius: 24,
             offset: const Offset(0, 8),
           ),
           BoxShadow(
-            color: const Color(0xFF000000).withValues(alpha: dark ? 0.2 : 0.06),
+            color: const Color(0xFF000000).withValues(alpha: dim ? 0.2 : 0.06),
             blurRadius: 3,
             offset: const Offset(0, 1),
           ),
@@ -72,7 +79,7 @@ class Glass extends StatelessWidget {
           child: CustomPaint(
             foregroundPainter: _GlassLight(
               radius: radius,
-              dark: dark,
+              dark: dim,
               shine: thick ? 0 : 1,
             ),
             child: DecoratedBox(
@@ -80,11 +87,7 @@ class Glass extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: dark
-                      ? const [Color(0xB32A2927), Color(0xCC121211)]
-                      : thick
-                      ? const [Color(0xD9FAF9F6), Color(0xCCF0EEE9)]
-                      : const [Color(0x33FFFFFF), Color(0x0DFFFFFF)],
+                  colors: fill,
                 ),
               ),
               child: Padding(padding: padding, child: child),
@@ -256,8 +259,8 @@ class GlassSegments<T> extends StatelessWidget {
                               key: ValueKey(value == current),
                               size: 22,
                               color: value == current
-                                  ? AppColors.ink
-                                  : AppColors.secondary,
+                                  ? context.colors.ink
+                                  : context.colors.secondary,
                             ),
                           ),
                         ),
@@ -278,15 +281,20 @@ class _Droplet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = context.colors.isDark;
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(999),
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0x14000000), Color(0x0A000000)],
+          colors: dark
+              ? const [Color(0x2EFFFFFF), Color(0x17FFFFFF)]
+              : const [Color(0x14000000), Color(0x0A000000)],
         ),
-        border: Border.all(color: const Color(0x99FFFFFF)),
+        border: Border.all(
+          color: dark ? const Color(0x2EFFFFFF) : const Color(0x99FFFFFF),
+        ),
       ),
     );
   }
@@ -324,7 +332,7 @@ class GlassIconButton extends StatelessWidget {
             child: Icon(
               active ? icon.solid : icon.line,
               size: 20,
-              color: dark ? const Color(0xFFFFFFFF) : AppColors.ink,
+              color: dark ? const Color(0xFFFFFFFF) : context.colors.ink,
             ),
           ),
         ),

@@ -66,7 +66,7 @@ class PackDetailScreen extends ConsumerWidget {
     ];
 
     return CupertinoPageScaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.colors.background,
       child: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
@@ -104,18 +104,18 @@ class PackDetailScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
             Center(child: PackBox(pack: pack, height: 300, autoSpin: true)),
-            const Center(child: Text('drag to rotate', style: AppText.caption)),
+            Center(child: Text('drag to rotate', style: context.text.caption)),
             const SizedBox(height: 28),
-            Text(pack.brand, style: AppText.title),
+            Text(pack.brand, style: context.text.title),
             if (pack.variant != null) ...[
               const SizedBox(height: 2),
-              Text(pack.variant!, style: AppText.secondary),
+              Text(pack.variant!, style: context.text.secondary),
             ],
             const SizedBox(height: 22),
             for (final (label, value) in rows) _DetailRow(label, value),
             if (pack.notes != null) ...[
               const SizedBox(height: 22),
-              Text(pack.notes!, style: AppText.secondary),
+              Text(pack.notes!, style: context.text.secondary),
             ],
           ],
         ),
@@ -134,16 +134,16 @@ class _DetailRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(
-          bottom: BorderSide(color: AppColors.hairline, width: 0.5),
+          bottom: BorderSide(color: context.colors.hairline, width: 0.5),
         ),
       ),
       child: Row(
         children: [
-          Text(label, style: AppText.caption),
+          Text(label, style: context.text.caption),
           const Spacer(),
-          Text(value, style: AppText.captionInk),
+          Text(value, style: context.text.captionInk),
         ],
       ),
     );

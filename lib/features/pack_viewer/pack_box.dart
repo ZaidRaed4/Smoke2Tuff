@@ -4,6 +4,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:vector_math/vector_math_64.dart' as vm;
 
+import '../../core/theme.dart';
 import '../../data/pack.dart';
 import 'pack_face_view.dart';
 
@@ -164,6 +165,7 @@ class _PackBoxState extends State<PackBox> with SingleTickerProviderStateMixin {
     final d = size.depthMm * scale;
 
     final faces = packSides(size, scale);
+    final edge = context.colors.packEdge;
 
     final rotation = Matrix4.identity()
       ..rotateX(widget.pitch ?? _pitch)
@@ -209,8 +211,11 @@ class _PackBoxState extends State<PackBox> with SingleTickerProviderStateMixin {
               fit: StackFit.expand,
               children: [
                 PackFaceView(pack: widget.pack, face: face),
-                ColoredBox(
-                  color: const Color(0xFF000000).withValues(alpha: shade),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF000000).withValues(alpha: shade),
+                    border: Border.all(color: edge),
+                  ),
                 ),
               ],
             ),

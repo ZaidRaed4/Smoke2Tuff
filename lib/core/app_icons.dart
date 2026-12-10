@@ -17,6 +17,7 @@ enum AppIcon {
   arrow(PhosphorIconsLight.arrowRight, PhosphorIconsBold.arrowRight),
   favorite(PhosphorIconsLight.star, PhosphorIconsFill.star),
   menu(PhosphorIconsLight.list, PhosphorIconsBold.list),
+  darkMode(PhosphorIconsLight.moon, PhosphorIconsFill.moon),
   signOut(PhosphorIconsLight.signOut, PhosphorIconsBold.signOut),
   delete(PhosphorIconsLight.trash, PhosphorIconsFill.trash);
 

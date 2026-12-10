@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
+import 'data/dark_mode.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
@@ -13,5 +14,11 @@ Future<void> main() async {
     persistenceEnabled: true,
     cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
   );
-  runApp(const ProviderScope(child: Smoke2TuffApp()));
+  final dark = await const DarkModeStore().load();
+  runApp(
+    ProviderScope(
+      overrides: [startsDarkProvider.overrideWithValue(dark)],
+      child: const Smoke2TuffApp(),
+    ),
+  );
 }

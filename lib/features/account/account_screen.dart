@@ -8,6 +8,7 @@ import '../../core/glass_menu.dart';
 import '../../core/months.dart';
 import '../../core/theme.dart';
 import '../../data/account.dart';
+import '../../data/dark_mode.dart';
 import '../../data/pack.dart';
 import '../../data/pack_repository.dart';
 import '../../data/shelf_stats.dart';
@@ -59,7 +60,7 @@ class AccountScreen extends ConsumerWidget {
                   children: [
                     Text(
                       name.isEmpty ? 'Profile' : name,
-                      style: AppText.title,
+                      style: context.text.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -68,7 +69,7 @@ class AccountScreen extends ConsumerWidget {
                       Text(
                         'collecting since '
                         '${monthNames[since.month - 1]} ${since.year}',
-                        style: AppText.caption,
+                        style: context.text.caption,
                       ),
                     ],
                   ],
@@ -79,6 +80,7 @@ class AccountScreen extends ConsumerWidget {
                 icon: AppIcon.menu,
                 label: 'menu',
                 items: [
+                  const _DarkModeItem(),
                   GlassMenuItem(
                     icon: AppIcon.signOut,
                     label: 'sign out',
@@ -113,7 +115,7 @@ class AccountScreen extends ConsumerWidget {
           ),
           if (stats.total > 0) ...[
             const SizedBox(height: 28),
-            const Text('by brand', style: AppText.caption),
+            Text('by brand', style: context.text.caption),
             const SizedBox(height: 10),
             for (final (:brand, :count) in stats.brands.take(_shownBrands))
               _BrandBar(
@@ -126,19 +128,19 @@ class AccountScreen extends ConsumerWidget {
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
                   hidden == 1 ? '+ 1 more brand' : '+ $hidden more brands',
-                  style: AppText.caption,
+                  style: context.text.caption,
                 ),
               ),
             const SizedBox(height: 24),
-            const Text('favorites', style: AppText.caption),
+            Text('favorites', style: context.text.caption),
             const SizedBox(height: 8),
             if (favorites.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 24),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 24),
                 child: Center(
                   child: Text(
                     'tap the star on a pack to keep it here',
-                    style: AppText.caption,
+                    style: context.text.caption,
                     textAlign: TextAlign.center,
                   ),
                 ),
@@ -150,6 +152,18 @@ class AccountScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _DarkModeItem extends ConsumerWidget {
+  const _DarkModeItem();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => GlassMenuItem(
+    icon: AppIcon.darkMode,
+    label: 'dark mode',
+    toggled: ref.watch(darkModeProvider),
+    onTap: ref.read(darkModeProvider.notifier).toggle,
+  );
 }
 
 class FavoritePacks extends StatelessWidget {
@@ -217,7 +231,7 @@ class _Total extends StatelessWidget {
             alignment: Alignment.bottomLeft,
             child: Text(
               '$total',
-              style: AppText.title.copyWith(
+              style: context.text.title.copyWith(
                 fontSize: 116,
                 height: 0.95,
                 letterSpacing: -8,
@@ -230,7 +244,7 @@ class _Total extends StatelessWidget {
           padding: const EdgeInsets.only(bottom: 12),
           child: Text(
             total == 1 ? 'pack on\nthe shelf' : 'packs on\nthe shelf',
-            style: AppText.secondary,
+            style: context.text.secondary,
           ),
         ),
       ],
@@ -252,9 +266,9 @@ class _StatTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(value, style: AppText.title),
+          Text(value, style: context.text.title),
           const SizedBox(height: 4),
-          Text(label, style: AppText.caption),
+          Text(label, style: context.text.caption),
         ],
       ),
     );
@@ -282,7 +296,7 @@ class _BrandBar extends StatelessWidget {
             width: 104,
             child: Text(
               brand.toLowerCase(),
-              style: AppText.body,
+              style: context.text.body,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -297,7 +311,7 @@ class _BrandBar extends StatelessWidget {
                   height: 8,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(8),
-                    color: AppColors.ink,
+                    color: context.colors.ink,
                   ),
                 ),
               ),
@@ -308,7 +322,7 @@ class _BrandBar extends StatelessWidget {
             child: Text(
               '$count',
               textAlign: TextAlign.right,
-              style: AppText.secondary,
+              style: context.text.secondary,
             ),
           ),
         ],

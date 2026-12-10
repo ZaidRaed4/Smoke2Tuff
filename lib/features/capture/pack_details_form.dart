@@ -91,7 +91,7 @@ class _PackDetailsFormState extends State<PackDetailsForm> {
     final pack = widget.draft(_details);
     final canSave = _brand.text.trim().isNotEmpty && !_saving;
     return CupertinoPageScaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.colors.background,
       child: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
@@ -109,7 +109,7 @@ class _PackDetailsFormState extends State<PackDetailsForm> {
             const SizedBox(height: 8),
             FaceStrip(size: pack.size, keys: pack.faceImages, onTap: null),
             const SizedBox(height: 22),
-            const Text('details', style: AppText.title),
+            Text('details', style: context.text.title),
             const SizedBox(height: 10),
             _Field(
               label: 'brand',
@@ -148,27 +148,45 @@ class _PackDetailsFormState extends State<PackDetailsForm> {
               child: AnimatedOpacity(
                 duration: const Duration(milliseconds: 150),
                 opacity: canSave ? 1 : 0.35,
-                child: Glass(
-                  dark: true,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  child: Center(
-                    child: _saving
-                        ? const CupertinoActivityIndicator(
-                            color: Color(0xFFFFFFFF),
-                          )
-                        : Text(
-                            'save to shelf',
-                            style: AppText.body.copyWith(
-                              color: const Color(0xFFFFFFFF),
-                            ),
-                          ),
-                  ),
-                ),
+                child: _SaveButton(saving: _saving),
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _SaveButton extends StatelessWidget {
+  const _SaveButton({required this.saving});
+
+  final bool saving;
+
+  @override
+  Widget build(BuildContext context) {
+    final darkPage = context.colors.isDark;
+    final color = darkPage
+        ? AppPalette.dark.background
+        : const Color(0xFFFFFFFF);
+    final label = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      child: Center(
+        child: saving
+            ? CupertinoActivityIndicator(color: color)
+            : Text(
+                'save to shelf',
+                style: context.text.body.copyWith(color: color),
+              ),
+      ),
+    );
+    if (!darkPage) return Glass(dark: true, child: label);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        color: context.colors.ink,
+      ),
+      child: label,
     );
   }
 }
@@ -196,9 +214,9 @@ class _Field extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 4),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(
-          bottom: BorderSide(color: AppColors.hairline, width: 0.5),
+          bottom: BorderSide(color: context.colors.hairline, width: 0.5),
         ),
       ),
       child: Row(
@@ -210,17 +228,17 @@ class _Field extends StatelessWidget {
             padding: EdgeInsets.only(top: maxLines > 1 ? 12 : 0),
             child: SizedBox(
               width: 72,
-              child: Text(label, style: AppText.caption),
+              child: Text(label, style: context.text.caption),
             ),
           ),
           Expanded(
             child: CupertinoTextField(
               controller: controller,
               placeholder: placeholder,
-              placeholderStyle: AppText.body.copyWith(
-                color: AppColors.secondary.withValues(alpha: 0.6),
+              placeholderStyle: context.text.body.copyWith(
+                color: context.colors.secondary.withValues(alpha: 0.6),
               ),
-              style: AppText.body,
+              style: context.text.body,
               decoration: null,
               padding: const EdgeInsets.symmetric(vertical: 10),
               keyboardType: keyboardType,

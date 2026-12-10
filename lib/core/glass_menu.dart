@@ -101,7 +101,7 @@ class _GlassMenuRoute extends PopupRoute<void> {
                           child: SizedBox(
                             width: double.infinity,
                             height: 0.5,
-                            child: ColoredBox(color: AppColors.hairline),
+                            child: ColoredBox(color: context.colors.hairline),
                           ),
                         ),
                       item,
@@ -124,12 +124,14 @@ class GlassMenuItem extends StatefulWidget {
     required this.label,
     required this.onTap,
     this.danger = false,
+    this.toggled,
   });
 
   final AppIcon icon;
   final String label;
   final VoidCallback onTap;
   final bool danger;
+  final bool? toggled;
 
   @override
   State<GlassMenuItem> createState() => _GlassMenuItemState();
@@ -139,16 +141,22 @@ class _GlassMenuItemState extends State<GlassMenuItem> {
   bool _down = false;
 
   void _tap() {
-    Navigator.of(context).pop();
+    if (widget.toggled == null) {
+      Navigator.of(context).pop();
+    } else {
+      HapticFeedback.selectionClick();
+    }
     widget.onTap();
   }
 
   @override
   Widget build(BuildContext context) {
-    final color = widget.danger ? AppColors.danger : AppColors.ink;
+    final toggled = widget.toggled;
+    final color = widget.danger ? context.colors.danger : context.colors.ink;
     return Semantics(
       container: true,
-      button: true,
+      button: toggled == null,
+      toggled: toggled,
       label: widget.label,
       onTap: _tap,
       child: ExcludeSemantics(
@@ -171,13 +179,58 @@ class _GlassMenuItemState extends State<GlassMenuItem> {
                   Expanded(
                     child: Text(
                       widget.label,
-                      style: AppText.body.copyWith(color: color),
+                      style: context.text.body.copyWith(color: color),
                     ),
                   ),
+                  if (toggled != null) _Toggle(on: toggled),
                   const SizedBox(width: 14),
                 ],
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Toggle extends StatelessWidget {
+  const _Toggle({required this.on});
+
+  final bool on;
+
+  static const _duration = Duration(milliseconds: 260);
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return AnimatedContainer(
+      duration: _duration,
+      width: 44,
+      height: 26,
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        color: on ? colors.ink : colors.ink.withValues(alpha: 0.16),
+      ),
+      child: AnimatedAlign(
+        duration: _duration,
+        curve: Curves.easeOutBack,
+        alignment: on ? Alignment.centerRight : Alignment.centerLeft,
+        child: AnimatedContainer(
+          duration: _duration,
+          width: 20,
+          height: 20,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: on ? colors.background : const Color(0xFFFFFFFF),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x33000000),
+                blurRadius: 4,
+                offset: Offset(0, 1),
+              ),
+            ],
           ),
         ),
       ),
