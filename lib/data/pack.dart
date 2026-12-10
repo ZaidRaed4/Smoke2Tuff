@@ -42,6 +42,7 @@ class Pack {
     this.notes,
     this.tags = const [],
     this.faceImages = const {},
+    this.favoritedAt,
   });
 
   final String id;
@@ -57,6 +58,25 @@ class Pack {
 
   final Map<PackFace, String> faceImages;
 
+  final DateTime? favoritedAt;
+
+  bool get isFavorite => favoritedAt != null;
+
+  Pack withFavoritedAt(DateTime? time) => Pack(
+    id: id,
+    brand: brand,
+    size: size,
+    addedAt: addedAt,
+    palette: palette,
+    variant: variant,
+    country: country,
+    year: year,
+    notes: notes,
+    tags: tags,
+    faceImages: faceImages,
+    favoritedAt: time,
+  );
+
   Map<String, Object?> toJson() => {
     'id': id,
     'brand': brand,
@@ -69,6 +89,7 @@ class Pack {
     'addedAt': addedAt.toIso8601String(),
     'palette': [palette.base.toARGB32(), palette.accent.toARGB32()],
     'faces': {for (final e in faceImages.entries) e.key.name: e.value},
+    'favoritedAt': favoritedAt?.toIso8601String(),
   };
 
   factory Pack.fromJson(Map<String, Object?> json) {
@@ -88,6 +109,7 @@ class Pack {
       faceImages: {
         for (final e in faces.entries) PackFace.values.byName(e.key): e.value,
       },
+      favoritedAt: DateTime.tryParse(json['favoritedAt'] as String? ?? ''),
     );
   }
 }

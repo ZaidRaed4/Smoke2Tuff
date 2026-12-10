@@ -1,19 +1,31 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/app_icons.dart';
 import '../../core/glass.dart';
+import '../../core/months.dart';
 import '../../core/theme.dart';
 import '../../data/account.dart';
+import '../../data/pack.dart';
 import '../../data/pack_repository.dart';
-import '../../core/app_icons.dart';
+import '../../data/shelf_stats.dart';
+import '../pack_detail/pack_detail_screen.dart';
+import '../pack_viewer/pack_box.dart';
 
 class AccountScreen extends ConsumerWidget {
   const AccountScreen({super.key});
 
-  Future<void> _signOut(BuildContext context, WidgetRef ref) async {
-    final confirmed = await showCupertinoModalPopup<bool>(
+  static const _shownBrands = 5;
+
+  Future<void> _showSettings(
+    BuildContext context,
+    WidgetRef ref,
+    String? email,
+  ) async {
+    final signOut = await showCupertinoModalPopup<bool>(
       context: context,
       builder: (context) => CupertinoActionSheet(
+        title: email == null ? null : Text(email),
         message: const Text('your shelf stays saved to your account.'),
         actions: [
           CupertinoActionSheetAction(
@@ -28,91 +40,284 @@ class AccountScreen extends ConsumerWidget {
         ),
       ),
     );
-    if (confirmed == true) await ref.read(accountProvider).signOut();
+    if (signOut == true) await ref.read(accountProvider).signOut();
+  }
+
+  String _bestMonth(MonthCount? best, DateTime now) {
+    if (best == null) return '–';
+    final name = monthNames[best.month - 1];
+    return best.year == now.year ? name : '$name ${best.year}';
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserProvider).value;
-    final count = ref.watch(collectionProvider).length;
-    final name = user?.name?.trim();
+    final now = DateTime.now();
+    final stats = ShelfStats.of(ref.watch(collectionProvider), now);
+    final favorites = ref.watch(favoritePacksProvider);
+    final name = user?.name?.trim() ?? '';
+    final since = stats.since;
+    final best = stats.bestMonth;
+    final hidden = stats.brands.length - _shownBrands;
+
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(24, 20, 24, 140),
+        padding: const EdgeInsets.fromLTRB(24, 14, 24, 140),
         children: [
-          Text(
-            name == null || name.isEmpty ? 'me' : name,
-            style: AppText.title,
-          ),
-          const SizedBox(height: 4),
-          Text(user?.email ?? '', style: AppText.caption),
-          const SizedBox(height: 28),
-          Glass(
-            radius: 22,
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            child: Column(
-              children: [
-                _Row(
-                  icon: AppIcon.shelf,
-                  label: 'on my shelf',
-                  value: count == 1 ? '1 pack' : '$count packs',
-                  last: true,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 22),
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => _signOut(context, ref),
-            child: Glass(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              child: Center(
-                child: Text(
-                  'sign out',
-                  style: AppText.body.copyWith(color: AppColors.danger),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name.isEmpty ? 'me' : name,
+                      style: AppText.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (since != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        'collecting since '
+                        '${monthNames[since.month - 1]} ${since.year}',
+                        style: AppText.caption,
+                      ),
+                    ],
+                  ],
                 ),
               ),
-            ),
+              const SizedBox(width: 12),
+              GlassIconButton(
+                icon: AppIcon.settings,
+                label: 'settings',
+                onTap: () => _showSettings(context, ref, user?.email),
+              ),
+            ],
           ),
+          const SizedBox(height: 26),
+          _Total(stats.total),
+          const SizedBox(height: 22),
+          Row(
+            children: [
+              Expanded(
+                child: _StatTile(
+                  value: '${stats.thisMonth}',
+                  label: 'this month',
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _StatTile(
+                  value: _bestMonth(best, now),
+                  label: best == null
+                      ? 'best month'
+                      : 'best month · ${best.count}',
+                ),
+              ),
+            ],
+          ),
+          if (stats.total > 0) ...[
+            const SizedBox(height: 28),
+            const Text('by brand', style: AppText.caption),
+            const SizedBox(height: 10),
+            for (final (:brand, :count) in stats.brands.take(_shownBrands))
+              _BrandBar(
+                brand: brand,
+                count: count,
+                share: count / stats.brands.first.count,
+              ),
+            if (hidden > 0)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  hidden == 1 ? '+ 1 more brand' : '+ $hidden more brands',
+                  style: AppText.caption,
+                ),
+              ),
+            const SizedBox(height: 24),
+            const Text('favorites', style: AppText.caption),
+            const SizedBox(height: 8),
+            if (favorites.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 24),
+                child: Center(
+                  child: Text(
+                    'tap the star on a pack to keep it here',
+                    style: AppText.caption,
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              )
+            else
+              FavoritePacks(packs: favorites.take(maxFavorites).toList()),
+          ],
         ],
       ),
     );
   }
 }
 
-class _Row extends StatelessWidget {
-  const _Row({
-    required this.icon,
-    required this.label,
-    required this.value,
-    this.last = false,
-  });
+class FavoritePacks extends StatelessWidget {
+  const FavoritePacks({super.key, required this.packs});
 
-  final AppIcon icon;
-  final String label;
-  final String value;
-  final bool last;
+  final List<Pack> packs;
+
+  static const _packHeight = 92.0;
+  static const _cell = Size(80, 122);
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 15),
-      decoration: BoxDecoration(
-        border: last
-            ? null
-            : const Border(
-                bottom: BorderSide(color: AppColors.hairline, width: 0.5),
+    final full = packs.length == maxFavorites;
+    return Row(
+      mainAxisAlignment: full
+          ? MainAxisAlignment.spaceBetween
+          : MainAxisAlignment.center,
+      children: [
+        for (final (i, pack) in packs.indexed) ...[
+          if (i > 0 && !full) const SizedBox(width: 22),
+          Flexible(
+            child: Semantics(
+              container: true,
+              button: true,
+              label: pack.brand,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => openPackDetail(context, pack),
+                child: SizedBox.fromSize(
+                  size: _cell,
+                  child: OverflowBox(
+                    minWidth: 0,
+                    minHeight: 0,
+                    maxWidth: double.infinity,
+                    maxHeight: double.infinity,
+                    child: PackBox(
+                      pack: pack,
+                      height: _packHeight,
+                      interactive: false,
+                    ),
+                  ),
+                ),
               ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _Total extends StatelessWidget {
+  const _Total(this.total);
+
+  final int total;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.bottomLeft,
+            child: Text(
+              '$total',
+              style: AppText.title.copyWith(
+                fontSize: 116,
+                height: 0.95,
+                letterSpacing: -8,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 18),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Text(
+            total == 1 ? 'pack on\nthe shelf' : 'packs on\nthe shelf',
+            style: AppText.secondary,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _StatTile extends StatelessWidget {
+  const _StatTile({required this.value, required this.label});
+
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Glass(
+      radius: 20,
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(value, style: AppText.title),
+          const SizedBox(height: 4),
+          Text(label, style: AppText.caption),
+        ],
       ),
+    );
+  }
+}
+
+class _BrandBar extends StatelessWidget {
+  const _BrandBar({
+    required this.brand,
+    required this.count,
+    required this.share,
+  });
+
+  final String brand;
+  final int count;
+  final double share;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5.5),
       child: Row(
         children: [
-          Icon(icon.line, size: 20, color: AppColors.ink),
-          const SizedBox(width: 12),
-          Text(label, style: AppText.body),
-          const Spacer(),
-          Text(value, style: AppText.secondary),
+          SizedBox(
+            width: 104,
+            child: Text(
+              brand.toLowerCase(),
+              style: AppText.body,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FractionallySizedBox(
+                widthFactor: share,
+                child: Container(
+                  height: 8,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(8),
+                    color: AppColors.ink,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          SizedBox(
+            width: 36,
+            child: Text(
+              '$count',
+              textAlign: TextAlign.right,
+              style: AppText.secondary,
+            ),
+          ),
         ],
       ),
     );

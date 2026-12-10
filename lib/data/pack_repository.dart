@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'pack.dart';
 import 'storage/pack_storage.dart';
 
+const maxFavorites = 4;
+
 class CollectionNotifier extends Notifier<List<Pack>> {
   PackStorage get _storage => ref.read(packStorageProvider);
 
@@ -35,10 +37,28 @@ class CollectionNotifier extends Notifier<List<Pack>> {
     ];
     await _storage.deletePack(pack.id);
   }
+
+  Future<bool> setFavorite(String packId, bool favorite) async {
+    final pack = state.where((p) => p.id == packId).firstOrNull;
+    if (pack == null || pack.isFavorite == favorite) return true;
+    if (favorite && state.where((p) => p.isFavorite).length >= maxFavorites) {
+      return false;
+    }
+    final updated = pack.withFavoritedAt(favorite ? DateTime.now() : null);
+    state = [for (final p in state) p.id == packId ? updated : p];
+    await _storage.savePack(updated);
+    return true;
+  }
 }
 
 final collectionProvider = NotifierProvider<CollectionNotifier, List<Pack>>(
   CollectionNotifier.new,
+);
+
+final favoritePacksProvider = Provider<List<Pack>>(
+  (ref) =>
+      ref.watch(collectionProvider).where((p) => p.isFavorite).toList()
+        ..sort((a, b) => a.favoritedAt!.compareTo(b.favoritedAt!)),
 );
 
 enum PackSort {

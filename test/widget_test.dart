@@ -6,6 +6,7 @@ import 'package:smoke2tuff/app.dart';
 import 'package:smoke2tuff/data/account.dart';
 import 'package:smoke2tuff/data/pack.dart';
 import 'package:smoke2tuff/data/storage/pack_storage.dart';
+import 'package:smoke2tuff/features/account/account_screen.dart';
 import 'package:smoke2tuff/features/inventory/pack_crate.dart';
 import 'package:smoke2tuff/features/pack_viewer/pack_box.dart';
 
@@ -84,15 +85,51 @@ void main() {
     expect(find.byType(CupertinoTextField), findsNWidgets(3));
   });
 
-  testWidgets('the me tab shows the account and pack count', (tester) async {
+  testWidgets('the me tab shows the shelf and can sign out', (tester) async {
     await pumpApp(tester, shelf);
 
     await tester.tap(find.bySemanticsLabel('me'));
     await tester.pumpAndSettle();
     expect(find.text('Sam'), findsOneWidget);
+    expect(find.text('collecting since jan 2026'), findsOneWidget);
+    expect(find.text('packs on\nthe shelf'), findsOneWidget);
+    expect(find.text('older'), findsOneWidget);
+    expect(find.text('newer'), findsOneWidget);
+    expect(find.text('tap the star on a pack to keep it here'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('settings'));
+    await tester.pumpAndSettle();
     expect(find.text('sam@example.com'), findsOneWidget);
-    expect(find.text('2 packs'), findsOneWidget);
     expect(find.text('sign out'), findsOneWidget);
+  });
+
+  testWidgets('the star on a pack puts it on the me tab', (tester) async {
+    await pumpApp(tester, shelf);
+
+    await tester.tap(find.byType(PackBox).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('add to favorites'));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('remove from favorites'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('back'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('me'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FavoritePacks), findsOneWidget);
+    expect(find.text('tap the star on a pack to keep it here'), findsNothing);
+
+    await tester.ensureVisible(find.byType(FavoritePacks));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(FavoritePacks),
+        matching: find.byType(PackBox),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('drag to rotate'), findsOneWidget);
+    expect(find.bySemanticsLabel('remove from favorites'), findsOneWidget);
   });
 
   testWidgets('an empty shelf asks for the first pack', (tester) async {

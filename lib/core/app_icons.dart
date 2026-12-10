@@ -13,7 +13,9 @@ enum AppIcon {
   add(PhosphorIconsLight.plus, PhosphorIconsBold.plus),
   close(PhosphorIconsLight.x, PhosphorIconsBold.x),
   photo(PhosphorIconsLight.image, PhosphorIconsFill.image),
-  arrow(PhosphorIconsLight.arrowRight, PhosphorIconsBold.arrowRight);
+  arrow(PhosphorIconsLight.arrowRight, PhosphorIconsBold.arrowRight),
+  favorite(PhosphorIconsLight.star, PhosphorIconsFill.star),
+  settings(PhosphorIconsLight.gearSix, PhosphorIconsFill.gearSix);
 
   const AppIcon(this.line, this.solid);
   final IconData line;

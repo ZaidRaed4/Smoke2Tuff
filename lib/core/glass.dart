@@ -273,20 +273,37 @@ class _Droplet extends StatelessWidget {
 }
 
 class GlassIconButton extends StatelessWidget {
-  const GlassIconButton({super.key, required this.icon, required this.onTap});
+  const GlassIconButton({
+    super.key,
+    required this.icon,
+    required this.onTap,
+    this.label,
+    this.active = false,
+  });
 
   final AppIcon icon;
+  final String? label;
+  final bool active;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: GlassPress(
-        child: Glass(
-          padding: const EdgeInsets.all(12),
-          child: Icon(icon.line, size: 20, color: AppColors.ink),
+    return Semantics(
+      container: true,
+      button: true,
+      label: label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: GlassPress(
+          child: Glass(
+            padding: const EdgeInsets.all(12),
+            child: Icon(
+              active ? icon.solid : icon.line,
+              size: 20,
+              color: AppColors.ink,
+            ),
+          ),
         ),
       ),
     );

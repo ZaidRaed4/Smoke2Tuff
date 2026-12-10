@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/glass.dart';
+import '../../core/months.dart';
 import '../../core/theme.dart';
 import '../../data/pack.dart';
 import '../../data/pack_repository.dart';
@@ -19,22 +20,31 @@ class PackDetailScreen extends ConsumerWidget {
 
   final Pack pack;
 
-  static const _months = [
-    'jan',
-    'feb',
-    'mar',
-    'apr',
-    'may',
-    'jun',
-    'jul',
-    'aug',
-    'sep',
-    'oct',
-    'nov',
-    'dec',
-  ];
+  String _date(DateTime d) => '${d.day} ${monthNames[d.month - 1]} ${d.year}';
 
-  String _date(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';
+  Future<void> _toggleFavorite(
+    BuildContext context,
+    WidgetRef ref,
+    bool favorite,
+  ) async {
+    final saved = await ref
+        .read(collectionProvider.notifier)
+        .setFavorite(pack.id, favorite);
+    if (saved || !context.mounted) return;
+    await showCupertinoDialog<void>(
+      context: context,
+      builder: (context) => CupertinoAlertDialog(
+        title: const Text('you already have $maxFavorites favorites'),
+        content: const Text('remove one first to add this pack.'),
+        actions: [
+          CupertinoDialogAction(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('ok'),
+          ),
+        ],
+      ),
+    );
+  }
 
   Future<void> _showActions(BuildContext context, WidgetRef ref) async {
     final delete = await showCupertinoModalPopup<bool>(
@@ -82,6 +92,9 @@ class PackDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final favorite = ref.watch(
+      favoritePacksProvider.select((all) => all.any((p) => p.id == pack.id)),
+    );
     final rows = <(String, String)>[
       if (pack.country != null) ('country', pack.country!),
       if (pack.year != null) ('year', '${pack.year}'),
@@ -100,11 +113,22 @@ class PackDetailScreen extends ConsumerWidget {
               children: [
                 GlassIconButton(
                   icon: AppIcon.back,
+                  label: 'back',
                   onTap: () => Navigator.of(context).pop(),
                 ),
                 const Spacer(),
                 GlassIconButton(
+                  icon: AppIcon.favorite,
+                  label: favorite
+                      ? 'remove from favorites'
+                      : 'add to favorites',
+                  active: favorite,
+                  onTap: () => _toggleFavorite(context, ref, !favorite),
+                ),
+                const SizedBox(width: 10),
+                GlassIconButton(
                   icon: AppIcon.more,
+                  label: 'more',
                   onTap: () => _showActions(context, ref),
                 ),
               ],
