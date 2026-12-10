@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/glass.dart';
+import '../../core/glass_dialog.dart';
 import '../../core/theme.dart';
 import '../../data/pack.dart';
 import '../../data/pack_repository.dart';
@@ -146,25 +147,14 @@ class _CaptureFlowState extends ConsumerState<CaptureFlow> {
       Navigator.of(context).pop();
       return;
     }
-    final discard = await showCupertinoModalPopup<bool>(
-      context: context,
-      builder: (context) => CupertinoActionSheet(
-        title: const Text('discard this pack?'),
-        message: const Text('the photos you took will be deleted.'),
-        actions: [
-          CupertinoActionSheetAction(
-            isDestructiveAction: true,
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('discard'),
-          ),
-        ],
-        cancelButton: CupertinoActionSheetAction(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('keep going'),
-        ),
-      ),
+    final discard = await askFirst(
+      context,
+      title: 'discard this pack?',
+      message: 'the photos you took will be deleted.',
+      confirm: 'discard',
+      cancel: 'keep going',
     );
-    if (discard != true || !mounted) return;
+    if (!discard || !mounted) return;
     await _storage.deletePack(_id);
     if (mounted) Navigator.of(context).pop();
   }
@@ -190,19 +180,7 @@ class _CaptureFlowState extends ConsumerState<CaptureFlow> {
   );
 
   void _showError(String message) {
-    if (!mounted) return;
-    showCupertinoDialog<void>(
-      context: context,
-      builder: (context) => CupertinoAlertDialog(
-        content: Text(message),
-        actions: [
-          CupertinoDialogAction(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('ok'),
-          ),
-        ],
-      ),
-    );
+    if (mounted) showNote(context, title: message);
   }
 
   @override

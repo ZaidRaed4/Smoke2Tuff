@@ -7,7 +7,7 @@ import '../collections/collections_screen.dart';
 import '../inventory/inventory_screen.dart';
 import '../../core/app_icons.dart';
 
-enum RootTab { inventory, collections, me }
+enum RootTab { inventory, collections, profile }
 
 class RootScreen extends StatefulWidget {
   const RootScreen({super.key});
@@ -62,7 +62,7 @@ class _RootScreenState extends State<RootScreen> {
                       icons: const {
                         RootTab.inventory: AppIcon.shelf,
                         RootTab.collections: AppIcon.collection,
-                        RootTab.me: AppIcon.me,
+                        RootTab.profile: AppIcon.profile,
                       },
                       labels: {for (final t in RootTab.values) t: t.name},
                       current: _tab,

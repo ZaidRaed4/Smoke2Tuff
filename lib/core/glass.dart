@@ -16,22 +16,31 @@ List<double> _saturate(double s, double lift) {
   ];
 }
 
-final _lens = ImageFilter.compose(
+ImageFilter _lensOf(double blur) => ImageFilter.compose(
   outer: ColorFilter.matrix(_saturate(1.8, 8)),
-  inner: ImageFilter.blur(sigmaX: 5, sigmaY: 5, tileMode: TileMode.mirror),
+  inner: ImageFilter.blur(
+    sigmaX: blur,
+    sigmaY: blur,
+    tileMode: TileMode.mirror,
+  ),
 );
+
+final _lens = _lensOf(5);
+final _thickLens = _lensOf(22);
 
 class Glass extends StatelessWidget {
   const Glass({
     super.key,
     required this.child,
     this.dark = false,
+    this.thick = false,
     this.radius = 999,
     this.padding = EdgeInsets.zero,
   });
 
   final Widget child;
   final bool dark;
+  final bool thick;
   final double radius;
   final EdgeInsetsGeometry padding;
 
@@ -59,9 +68,13 @@ class Glass extends StatelessWidget {
       child: ClipRRect(
         borderRadius: shape,
         child: BackdropFilter(
-          filter: _lens,
+          filter: thick ? _thickLens : _lens,
           child: CustomPaint(
-            foregroundPainter: _GlassLight(radius: radius, dark: dark),
+            foregroundPainter: _GlassLight(
+              radius: radius,
+              dark: dark,
+              shine: thick ? 0 : 1,
+            ),
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -69,6 +82,8 @@ class Glass extends StatelessWidget {
                   end: Alignment.bottomCenter,
                   colors: dark
                       ? const [Color(0xB32A2927), Color(0xCC121211)]
+                      : thick
+                      ? const [Color(0xD9FAF9F6), Color(0xCCF0EEE9)]
                       : const [Color(0x33FFFFFF), Color(0x0DFFFFFF)],
                 ),
               ),
@@ -82,10 +97,15 @@ class Glass extends StatelessWidget {
 }
 
 class _GlassLight extends CustomPainter {
-  const _GlassLight({required this.radius, required this.dark});
+  const _GlassLight({
+    required this.radius,
+    required this.dark,
+    required this.shine,
+  });
 
   final double radius;
   final bool dark;
+  final double shine;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -102,10 +122,10 @@ class _GlassLight extends CustomPainter {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            white.withValues(alpha: 0.42 * k),
+            white.withValues(alpha: 0.42 * k * shine),
             white.withValues(alpha: 0),
             white.withValues(alpha: 0),
-            white.withValues(alpha: 0.22 * k),
+            white.withValues(alpha: 0.22 * k * shine),
           ],
           stops: const [0, 0.42, 0.7, 1],
         ).createShader(rect),
@@ -142,7 +162,7 @@ class _GlassLight extends CustomPainter {
 
   @override
   bool shouldRepaint(_GlassLight old) =>
-      old.radius != radius || old.dark != dark;
+      old.radius != radius || old.dark != dark || old.shine != shine;
 }
 
 class GlassPress extends StatefulWidget {

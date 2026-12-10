@@ -4,7 +4,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 enum AppIcon {
   shelf(PhosphorIconsLight.cube, PhosphorIconsFill.cube),
   collection(PhosphorIconsLight.squaresFour, PhosphorIconsFill.squaresFour),
-  me(PhosphorIconsLight.user, PhosphorIconsFill.user),
+  profile(PhosphorIconsLight.user, PhosphorIconsFill.user),
   one(PhosphorIconsLight.square, PhosphorIconsFill.square),
   table(PhosphorIconsLight.stack, PhosphorIconsFill.stack),
   shuffle(PhosphorIconsLight.shuffle, PhosphorIconsBold.shuffle),
@@ -16,7 +16,9 @@ enum AppIcon {
   photo(PhosphorIconsLight.image, PhosphorIconsFill.image),
   arrow(PhosphorIconsLight.arrowRight, PhosphorIconsBold.arrowRight),
   favorite(PhosphorIconsLight.star, PhosphorIconsFill.star),
-  settings(PhosphorIconsLight.gearSix, PhosphorIconsFill.gearSix);
+  menu(PhosphorIconsLight.list, PhosphorIconsBold.list),
+  signOut(PhosphorIconsLight.signOut, PhosphorIconsBold.signOut),
+  delete(PhosphorIconsLight.trash, PhosphorIconsFill.trash);
 
   const AppIcon(this.line, this.solid);
   final IconData line;

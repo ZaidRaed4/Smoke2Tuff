@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/app_icons.dart';
 import '../../core/glass.dart';
+import '../../core/glass_dialog.dart';
+import '../../core/glass_menu.dart';
 import '../../core/months.dart';
 import '../../core/theme.dart';
 import '../../data/account.dart';
@@ -17,30 +19,14 @@ class AccountScreen extends ConsumerWidget {
 
   static const _shownBrands = 5;
 
-  Future<void> _showSettings(
-    BuildContext context,
-    WidgetRef ref,
-    String? email,
-  ) async {
-    final signOut = await showCupertinoModalPopup<bool>(
-      context: context,
-      builder: (context) => CupertinoActionSheet(
-        title: email == null ? null : Text(email),
-        message: const Text('your shelf stays saved to your account.'),
-        actions: [
-          CupertinoActionSheetAction(
-            isDestructiveAction: true,
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('sign out'),
-          ),
-        ],
-        cancelButton: CupertinoActionSheetAction(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('cancel'),
-        ),
-      ),
+  Future<void> _signOut(BuildContext context, WidgetRef ref) async {
+    final sure = await askFirst(
+      context,
+      title: 'sign out?',
+      message: 'your shelf stays saved to your account.',
+      confirm: 'sign out',
     );
-    if (signOut == true) await ref.read(accountProvider).signOut();
+    if (sure) await ref.read(accountProvider).signOut();
   }
 
   String _bestMonth(MonthCount? best, DateTime now) {
@@ -72,7 +58,7 @@ class AccountScreen extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      name.isEmpty ? 'me' : name,
+                      name.isEmpty ? 'Profile' : name,
                       style: AppText.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -89,10 +75,17 @@ class AccountScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              GlassIconButton(
-                icon: AppIcon.settings,
-                label: 'settings',
-                onTap: () => _showSettings(context, ref, user?.email),
+              GlassMenuButton(
+                icon: AppIcon.menu,
+                label: 'menu',
+                items: [
+                  GlassMenuItem(
+                    icon: AppIcon.signOut,
+                    label: 'sign out',
+                    danger: true,
+                    onTap: () => _signOut(context, ref),
+                  ),
+                ],
               ),
             ],
           ),

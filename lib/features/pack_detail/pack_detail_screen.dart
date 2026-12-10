@@ -2,6 +2,8 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/glass.dart';
+import '../../core/glass_dialog.dart';
+import '../../core/glass_menu.dart';
 import '../../core/months.dart';
 import '../../core/theme.dart';
 import '../../data/pack.dart';
@@ -31,61 +33,21 @@ class PackDetailScreen extends ConsumerWidget {
         .read(collectionProvider.notifier)
         .setFavorite(pack.id, favorite);
     if (saved || !context.mounted) return;
-    await showCupertinoDialog<void>(
-      context: context,
-      builder: (context) => CupertinoAlertDialog(
-        title: const Text('you already have $maxFavorites favorites'),
-        content: const Text('remove one first to add this pack.'),
-        actions: [
-          CupertinoDialogAction(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('ok'),
-          ),
-        ],
-      ),
+    await showNote(
+      context,
+      title: 'you already have $maxFavorites favorites',
+      message: 'remove one first to add this pack.',
     );
   }
 
-  Future<void> _showActions(BuildContext context, WidgetRef ref) async {
-    final delete = await showCupertinoModalPopup<bool>(
-      context: context,
-      builder: (context) => CupertinoActionSheet(
-        title: Text(pack.brand),
-        actions: [
-          CupertinoActionSheetAction(
-            isDestructiveAction: true,
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('delete pack'),
-          ),
-        ],
-        cancelButton: CupertinoActionSheetAction(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('cancel'),
-        ),
-      ),
+  Future<void> _delete(BuildContext context, WidgetRef ref) async {
+    final sure = await askFirst(
+      context,
+      title: 'delete this pack?',
+      message: "its photos are removed too. this can't be undone.",
+      confirm: 'delete',
     );
-    if (delete != true || !context.mounted) return;
-    final sure = await showCupertinoDialog<bool>(
-      context: context,
-      builder: (context) => CupertinoAlertDialog(
-        title: const Text('delete this pack?'),
-        content: const Text(
-          "its photos are removed too. this can't be undone.",
-        ),
-        actions: [
-          CupertinoDialogAction(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('cancel'),
-          ),
-          CupertinoDialogAction(
-            isDestructiveAction: true,
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('delete'),
-          ),
-        ],
-      ),
-    );
-    if (sure != true || !context.mounted) return;
+    if (!sure || !context.mounted) return;
     await ref.read(collectionProvider.notifier).remove(pack);
     if (context.mounted) Navigator.of(context).pop();
   }
@@ -126,10 +88,17 @@ class PackDetailScreen extends ConsumerWidget {
                   onTap: () => _toggleFavorite(context, ref, !favorite),
                 ),
                 const SizedBox(width: 10),
-                GlassIconButton(
+                GlassMenuButton(
                   icon: AppIcon.more,
                   label: 'more',
-                  onTap: () => _showActions(context, ref),
+                  items: [
+                    GlassMenuItem(
+                      icon: AppIcon.delete,
+                      label: 'delete pack',
+                      danger: true,
+                      onTap: () => _delete(context, ref),
+                    ),
+                  ],
                 ),
               ],
             ),

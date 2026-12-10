@@ -8,6 +8,7 @@ import 'package:smoke2tuff/data/pack.dart';
 import 'package:smoke2tuff/data/storage/pack_storage.dart';
 import 'package:smoke2tuff/data/table_layout.dart';
 import 'package:smoke2tuff/features/account/account_screen.dart';
+import 'package:smoke2tuff/features/pack_detail/pack_detail_screen.dart';
 import 'package:smoke2tuff/features/inventory/pack_table.dart';
 import 'package:smoke2tuff/features/pack_viewer/pack_box.dart';
 import 'package:smoke2tuff/features/pack_viewer/pack_face_view.dart';
@@ -32,6 +33,16 @@ final signedIn = currentUserProvider.overrideWith(
   ),
 );
 
+class FakeAccount implements Account {
+  int signOuts = 0;
+
+  @override
+  Future<void> signOut() async => signOuts++;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
   setUp(() {
     TestWidgetsFlutterBinding.ensureInitialized()
@@ -51,6 +62,8 @@ void main() {
     List<Pack> packs, {
     bool signedOut = false,
     TableLayoutStore? layouts,
+    Account? account,
+    AppUser? user,
   }) async {
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3;
@@ -60,7 +73,10 @@ void main() {
         overrides: [
           signedOut
               ? currentUserProvider.overrideWith((ref) => Stream.value(null))
+              : user != null
+              ? currentUserProvider.overrideWith((ref) => Stream.value(user))
               : signedIn,
+          accountProvider.overrideWithValue(account ?? FakeAccount()),
           packStorageProvider.overrideWithValue(MemoryPackStorage(packs)),
           tableLayoutStoreProvider.overrideWithValue(
             layouts ?? MemoryTableLayoutStore(),
@@ -91,10 +107,10 @@ void main() {
     expect(find.byType(CupertinoTextField), findsNWidgets(3));
   });
 
-  testWidgets('the me tab shows the shelf and can sign out', (tester) async {
+  testWidgets('the profile tab shows the shelf', (tester) async {
     await pumpApp(tester, shelf);
 
-    await tester.tap(find.bySemanticsLabel('me'));
+    await tester.tap(find.bySemanticsLabel('profile'));
     await tester.pumpAndSettle();
     expect(find.text('Sam'), findsOneWidget);
     expect(find.text('collecting since jan 2026'), findsOneWidget);
@@ -102,14 +118,9 @@ void main() {
     expect(find.text('older'), findsOneWidget);
     expect(find.text('newer'), findsOneWidget);
     expect(find.text('tap the star on a pack to keep it here'), findsOneWidget);
-
-    await tester.tap(find.bySemanticsLabel('settings'));
-    await tester.pumpAndSettle();
-    expect(find.text('sam@example.com'), findsOneWidget);
-    expect(find.text('sign out'), findsOneWidget);
   });
 
-  testWidgets('the star on a pack puts it on the me tab', (tester) async {
+  testWidgets('the star on a pack puts it on the profile tab', (tester) async {
     await pumpApp(tester, shelf);
 
     await tester.tap(find.byType(PackBox).first);
@@ -120,7 +131,7 @@ void main() {
 
     await tester.tap(find.bySemanticsLabel('back'));
     await tester.pumpAndSettle();
-    await tester.tap(find.bySemanticsLabel('me'));
+    await tester.tap(find.bySemanticsLabel('profile'));
     await tester.pumpAndSettle();
     expect(find.byType(FavoritePacks), findsOneWidget);
     expect(find.text('tap the star on a pack to keep it here'), findsNothing);
@@ -212,5 +223,62 @@ void main() {
     for (final id in ['a', 'b']) {
       expect((place(id) - left[id]!).distance, lessThan(0.5));
     }
+  });
+
+  testWidgets('without a name the profile page says Profile', (tester) async {
+    await pumpApp(
+      tester,
+      shelf,
+      user: const AppUser(uid: 'u1', email: 'sam@example.com'),
+    );
+    await tester.tap(find.bySemanticsLabel('profile'));
+    await tester.pumpAndSettle();
+    expect(find.text('Profile'), findsOneWidget);
+  });
+
+  testWidgets('signing out asks first', (tester) async {
+    final account = FakeAccount();
+    await pumpApp(tester, shelf, account: account);
+    await tester.tap(find.bySemanticsLabel('profile'));
+    await tester.pumpAndSettle();
+
+    Future<void> choose(String answer) async {
+      await tester.tap(find.bySemanticsLabel('menu'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('sign out'));
+      await tester.pumpAndSettle();
+      expect(find.text('sign out?'), findsOneWidget);
+      await tester.tap(find.text(answer));
+      await tester.pumpAndSettle();
+      expect(find.text('sign out?'), findsNothing);
+    }
+
+    await choose('cancel');
+    expect(account.signOuts, 0);
+    await choose('sign out');
+    expect(account.signOuts, 1);
+  });
+
+  testWidgets('deleting a pack asks first', (tester) async {
+    await pumpApp(tester, shelf);
+    await tester.tap(find.byType(PackBox).first);
+    await tester.pumpAndSettle();
+
+    Future<void> choose(String answer) async {
+      await tester.tap(find.bySemanticsLabel('more'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('delete pack'));
+      await tester.pumpAndSettle();
+      expect(find.text('delete this pack?'), findsOneWidget);
+      await tester.tap(find.text(answer));
+      await tester.pumpAndSettle();
+    }
+
+    await choose('cancel');
+    expect(find.byType(PackDetailScreen), findsOneWidget);
+    await choose('delete');
+    expect(find.byType(PackDetailScreen), findsNothing);
+    expect(find.text('1 pack'), findsWidgets);
+    expect(find.text('NEWER'), findsNothing);
   });
 }
