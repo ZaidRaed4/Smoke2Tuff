@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/cupertino.dart';
 
-import '../../core/glass.dart';
 import '../../core/theme.dart';
 import 'photo_processing.dart';
 
@@ -37,8 +36,10 @@ class _CornerEditorState extends State<CornerEditor> {
       widget.photo.width.toDouble(),
       widget.photo.height.toDouble(),
     );
-    return ColoredBox(
+    final safe = MediaQuery.paddingOf(context);
+    return Container(
       color: const Color(0xFF000000),
+      padding: EdgeInsets.only(top: safe.top + 60, bottom: safe.bottom + 6),
       child: Column(
         children: [
           Expanded(
@@ -142,12 +143,16 @@ class _CornerEditorState extends State<CornerEditor> {
                 ),
                 GestureDetector(
                   onTap: () => widget.onUse(_corners),
-                  child: Glass(
+                  child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 26,
                       vertical: 14,
                     ),
-                    child: Text('use photo', style: AppText.body),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFFFFF),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: const Text('use photo', style: AppText.body),
                   ),
                 ),
               ],

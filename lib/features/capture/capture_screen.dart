@@ -1,7 +1,7 @@
 import 'dart:math' as math;
-import 'dart:typed_data';
 
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/glass.dart';
@@ -226,90 +226,111 @@ class _CaptureFlowState extends ConsumerState<CaptureFlow> {
   Widget _shootingStage() {
     const white = Color(0xFFFFFFFF);
     final step = PackFace.values.indexOf(_face) + 1;
-    return CupertinoPageScaffold(
-      backgroundColor: const Color(0xFF000000),
-      child: SafeArea(
-        child: Column(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: CupertinoPageScaffold(
+        backgroundColor: const Color(0xFF000000),
+        child: Stack(
+          fit: StackFit.expand,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-              child: Row(
-                children: [
-                  GlassIconButton(icon: AppIcon.close, onTap: _close),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${_face.name} · $step of 6',
-                          style: AppText.body.copyWith(color: white),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          captureHints[_face]!,
-                          style: AppText.caption.copyWith(
-                            color: const Color(0x99FFFFFF),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  CameraStage(
-                    size: _size,
-                    face: _face,
-                    onShot: _onShot,
-                    onSkip: _face == PackFace.front ? null : _next,
-                    sizeChooser: _keys.isEmpty
-                        ? _SizeChooser(
-                            value: _size,
-                            onChanged: (s) => setState(() => _size = s),
-                          )
-                        : null,
-                  ),
-                  if (_photo != null)
-                    CornerEditor(
-                      key: ValueKey(_photo),
-                      photo: _photo!,
-                      initialCorners: _corners!,
-                      onUse: _onCornersSet,
-                      onRetake: () => setState(() {
-                        _photo = null;
-                        _corners = null;
-                      }),
-                    ),
-                  if (_busy)
-                    const ColoredBox(
-                      color: Color(0x66000000),
-                      child: Center(
-                        child: CupertinoActivityIndicator(
-                          color: white,
-                          radius: 14,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
-            FaceStrip(
+            CameraStage(
               size: _size,
-              keys: _keys,
-              current: _face,
-              onTap: _busy ? null : _retake,
-              dark: true,
+              face: _face,
+              onShot: _onShot,
+              onSkip: _face == PackFace.front ? null : _next,
+              sizeChooser: _keys.isEmpty
+                  ? _SizeChooser(
+                      value: _size,
+                      onChanged: (s) => setState(() => _size = s),
+                    )
+                  : null,
+              sides: FaceStrip(
+                size: _size,
+                keys: _keys,
+                current: _face,
+                onTap: _busy ? null : _retake,
+                dark: true,
+              ),
             ),
-            const SizedBox(height: 10),
+            if (_photo != null)
+              CornerEditor(
+                key: ValueKey(_photo),
+                photo: _photo!,
+                initialCorners: _corners!,
+                onUse: _onCornersSet,
+                onRetake: () => setState(() {
+                  _photo = null;
+                  _corners = null;
+                }),
+              ),
+            if (_busy)
+              const ColoredBox(
+                color: Color(0x66000000),
+                child: Center(
+                  child: CupertinoActivityIndicator(color: white, radius: 14),
+                ),
+              ),
+            Positioned(
+              left: 20,
+              right: 20,
+              top: MediaQuery.paddingOf(context).top + 8,
+              child: _header(step),
+            ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _header(int step) {
+    const white = Color(0xFFFFFFFF);
+    return Column(
+      children: [
+        Stack(
+          alignment: Alignment.center,
+          children: [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: GlassIconButton(
+                icon: AppIcon.close,
+                label: 'close',
+                dark: true,
+                onTap: _close,
+              ),
+            ),
+            Glass(
+              dark: true,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(_face.name, style: AppText.body.copyWith(color: white)),
+                  const SizedBox(width: 10),
+                  Text(
+                    '$step/${PackFace.values.length}',
+                    style: AppText.body.copyWith(
+                      color: const Color(0xB3FFFFFF),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        if (_photo == null) ...[
+          const SizedBox(height: 8),
+          Text(
+            captureHints[_face]!,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppText.caption.copyWith(
+              color: white,
+              shadows: const [Shadow(color: Color(0x99000000), blurRadius: 6)],
+            ),
+          ),
+        ],
+      ],
     );
   }
 }
@@ -382,10 +403,11 @@ class FaceStrip extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final storage = ref.watch(packStorageProvider);
     const scale = 0.5;
-    final line = dark ? const Color(0x66FFFFFF) : const Color(0x33000000);
+    final line = dark ? const Color(0x99FFFFFF) : const Color(0x33000000);
     return SizedBox(
       height: 54,
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [

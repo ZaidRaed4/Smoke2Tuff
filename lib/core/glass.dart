@@ -279,11 +279,13 @@ class GlassIconButton extends StatelessWidget {
     required this.onTap,
     this.label,
     this.active = false,
+    this.dark = false,
   });
 
   final AppIcon icon;
   final String? label;
   final bool active;
+  final bool dark;
   final VoidCallback onTap;
 
   @override
@@ -297,11 +299,12 @@ class GlassIconButton extends StatelessWidget {
         onTap: onTap,
         child: GlassPress(
           child: Glass(
+            dark: dark,
             padding: const EdgeInsets.all(12),
             child: Icon(
               active ? icon.solid : icon.line,
               size: 20,
-              color: AppColors.ink,
+              color: dark ? const Color(0xFFFFFFFF) : AppColors.ink,
             ),
           ),
         ),

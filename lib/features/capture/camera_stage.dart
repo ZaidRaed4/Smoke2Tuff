@@ -19,11 +19,16 @@ class Shot {
   final Rect? guide;
 }
 
-Rect guideRect(Size box, PackSize size, PackFace face) {
+Rect guideRect(
+  Size box,
+  PackSize size,
+  PackFace face, {
+  double heightShare = 0.74,
+}) {
   final mm = size.faceMm(face);
   final aspect = mm.width / mm.height;
   final maxW = box.width * 0.78;
-  final maxH = box.height * 0.74;
+  final maxH = box.height * heightShare;
   final w = math.min(maxW, maxH * aspect);
   final h = w / aspect;
   return Rect.fromCenter(center: box.center(Offset.zero), width: w, height: h);
@@ -35,6 +40,7 @@ class CameraStage extends StatefulWidget {
     required this.size,
     required this.face,
     required this.onShot,
+    required this.sides,
     this.onSkip,
     this.sizeChooser,
   });
@@ -47,6 +53,16 @@ class CameraStage extends StatefulWidget {
 
   final Widget? sizeChooser;
 
+  final Widget sides;
+
+  static const headerHeight = 90.0;
+  static const _chooserHeight = 40.0;
+  static const _shutterHeight = 76.0;
+  static const _sidesHeight = 70.0;
+  static const _gap = 16.0;
+  static const _controlsHeight =
+      _chooserHeight + _shutterHeight + _sidesHeight + _gap * 3 + 6;
+
   @override
   State<CameraStage> createState() => _CameraStageState();
 }
@@ -56,6 +72,7 @@ class _CameraStageState extends State<CameraStage> with WidgetsBindingObserver {
   String? _error;
   bool _shooting = false;
   Size _box = Size.zero;
+  Rect _guide = Rect.zero;
 
   @override
   void initState() {
@@ -124,13 +141,7 @@ class _CameraStageState extends State<CameraStage> with WidgetsBindingObserver {
     try {
       final file = await c.takePicture();
       final bytes = await file.readAsBytes();
-      widget.onShot(
-        Shot(
-          bytes,
-          box: _box,
-          guide: guideRect(_box, widget.size, widget.face),
-        ),
-      );
+      widget.onShot(Shot(bytes, box: _box, guide: _guide));
     } catch (_) {
     } finally {
       if (mounted) setState(() => _shooting = false);
@@ -143,55 +154,105 @@ class _CameraStageState extends State<CameraStage> with WidgetsBindingObserver {
     widget.onShot(Shot(await file.readAsBytes()));
   }
 
+  Rect _findGuide(Size box, EdgeInsets safe) {
+    final area = Rect.fromLTRB(
+      0,
+      safe.top + CameraStage.headerHeight,
+      box.width,
+      math.max(
+        safe.top + CameraStage.headerHeight,
+        box.height - safe.bottom - CameraStage._controlsHeight,
+      ),
+    );
+    return guideRect(
+      area.size,
+      widget.size,
+      widget.face,
+      heightShare: 1,
+    ).shift(area.topLeft);
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = _controller;
-    return Column(
-      children: [
-        Expanded(
-          child: LayoutBuilder(
-            builder: (context, box) {
-              _box = box.biggest;
-              final guide = guideRect(_box, widget.size, widget.face);
-              return Stack(
-                fit: StackFit.expand,
-                children: [
-                  if (c != null && c.value.isInitialized)
-                    _CoverPreview(controller: c)
-                  else
-                    const ColoredBox(color: Color(0xFF0B0B0B)),
-                  CustomPaint(painter: _GuidePainter(guide)),
-                  if (_error != null)
-                    Center(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 48),
-                        child: Text(
-                          _error!,
-                          textAlign: TextAlign.center,
-                          style: AppText.caption.copyWith(
-                            color: const Color(0xCCFFFFFF),
-                          ),
-                        ),
-                      ),
+    final ready = c != null && c.value.isInitialized;
+    final safe = MediaQuery.paddingOf(context);
+    return LayoutBuilder(
+      builder: (context, box) {
+        _box = box.biggest;
+        _guide = _findGuide(_box, safe);
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            if (ready)
+              _CoverPreview(controller: c)
+            else
+              const ColoredBox(color: Color(0xFF0B0B0B)),
+            CustomPaint(painter: _GuidePainter(_guide)),
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color(0x80000000),
+                    Color(0x00000000),
+                    Color(0x00000000),
+                    Color(0x99000000),
+                  ],
+                  stops: [0, 0.2, 0.62, 0.86],
+                ),
+              ),
+            ),
+            if (_error != null)
+              Positioned(
+                left: 64,
+                right: 64,
+                top: _guide.top,
+                height: _guide.height,
+                child: Center(
+                  child: Text(
+                    _error!,
+                    textAlign: TextAlign.center,
+                    style: AppText.caption.copyWith(
+                      color: const Color(0xFFFFFFFF),
                     ),
-                ],
-              );
-            },
-          ),
-        ),
+                  ),
+                ),
+              ),
+            Positioned(
+              left: 20,
+              right: 20,
+              bottom: safe.bottom + 6,
+              child: _controls(ready),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _controls(bool ready) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
         if (widget.sizeChooser != null) ...[
-          const SizedBox(height: 14),
-          widget.sizeChooser!,
+          SizedBox(
+            height: CameraStage._chooserHeight,
+            child: Center(child: widget.sizeChooser),
+          ),
+          const SizedBox(height: CameraStage._gap),
         ],
-        const SizedBox(height: 14),
         SizedBox(
-          height: 80,
+          height: CameraStage._shutterHeight,
           child: Row(
             children: [
               Expanded(
                 child: Center(
                   child: GlassIconButton(
                     icon: AppIcon.photo,
+                    label: 'choose from library',
+                    dark: true,
                     onTap: _pickFromLibrary,
                   ),
                 ),
@@ -202,7 +263,7 @@ class _CameraStageState extends State<CameraStage> with WidgetsBindingObserver {
                 child: GestureDetector(
                   onTap: _error == null ? _takePicture : null,
                   child: _Shutter(
-                    enabled: _error == null && c != null && !_shooting,
+                    enabled: _error == null && ready && !_shooting,
                   ),
                 ),
               ),
@@ -210,18 +271,41 @@ class _CameraStageState extends State<CameraStage> with WidgetsBindingObserver {
                 child: Center(
                   child: widget.onSkip == null
                       ? const SizedBox.shrink()
-                      : CupertinoButton(
-                          onPressed: widget.onSkip,
-                          child: Text(
-                            'skip',
-                            style: AppText.body.copyWith(
-                              color: const Color(0xFFFFFFFF),
+                      : GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: widget.onSkip,
+                          child: GlassPress(
+                            child: Glass(
+                              dark: true,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 18,
+                                vertical: 13,
+                              ),
+                              child: Text(
+                                'skip',
+                                style: AppText.body.copyWith(
+                                  color: const Color(0xFFFFFFFF),
+                                ),
+                              ),
                             ),
                           ),
                         ),
                 ),
               ),
             ],
+          ),
+        ),
+        const SizedBox(height: CameraStage._gap),
+        SizedBox(
+          height: CameraStage._sidesHeight,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Glass(
+              dark: true,
+              radius: 22,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: widget.sides,
+            ),
           ),
         ),
       ],
@@ -258,21 +342,42 @@ class _GuidePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final rounded = RRect.fromRectAndRadius(guide, const Radius.circular(8));
+    final rounded = RRect.fromRectAndRadius(guide, const Radius.circular(14));
     canvas.drawPath(
       Path()
         ..fillType = PathFillType.evenOdd
         ..addRect(Offset.zero & size)
         ..addRRect(rounded),
-      Paint()..color = const Color(0x8C000000),
+      Paint()..color = const Color(0x59000000),
+    );
+
+    final reach = math.min(34.0, guide.shortestSide / 3);
+    final corners = Path();
+    for (final corner in [
+      guide.topLeft,
+      guide.topRight,
+      guide.bottomLeft,
+      guide.bottomRight,
+    ]) {
+      corners.addRect(Rect.fromCircle(center: corner, radius: reach));
+    }
+    canvas.save();
+    canvas.clipPath(corners);
+    canvas.drawRRect(
+      rounded,
+      Paint()
+        ..color = const Color(0x66000000)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 5.5,
     );
     canvas.drawRRect(
       rounded,
       Paint()
-        ..color = const Color(0xE6FFFFFF)
+        ..color = const Color(0xFFFFFFFF)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5,
+        ..strokeWidth = 3.5,
     );
+    canvas.restore();
   }
 
   @override

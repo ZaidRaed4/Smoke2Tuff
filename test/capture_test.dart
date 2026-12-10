@@ -8,6 +8,7 @@ import 'package:smoke2tuff/data/account.dart';
 import 'package:smoke2tuff/data/pack.dart';
 import 'package:smoke2tuff/data/pack_repository.dart';
 import 'package:smoke2tuff/app.dart';
+import 'package:smoke2tuff/core/glass.dart';
 import 'package:smoke2tuff/data/storage/pack_storage.dart';
 import 'package:smoke2tuff/features/capture/camera_stage.dart';
 import 'package:smoke2tuff/features/capture/capture_screen.dart';
@@ -199,11 +200,24 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('front · 1 of 6'), findsOneWidget);
+    expect(find.text('front'), findsOneWidget);
+    expect(find.text('1/6'), findsOneWidget);
     expect(find.text(captureHints[PackFace.front]!), findsOneWidget);
     expect(find.textContaining('no camera here'), findsOneWidget);
     expect(find.text('king size'), findsOneWidget);
     expect(find.text('skip'), findsNothing);
+
+    for (final label in ['close', 'choose from library']) {
+      final icon = tester.widget<Icon>(
+        find.descendant(
+          of: find.byWidgetPredicate(
+            (w) => w is GlassIconButton && w.label == label,
+          ),
+          matching: find.byType(Icon),
+        ),
+      );
+      expect(icon.color, const Color(0xFFFFFFFF), reason: label);
+    }
 
     await tester.tap(find.text('slim'));
     await tester.pump();
@@ -263,7 +277,8 @@ void main() {
 
     await tester.tap(find.text('use photo'));
     await settle();
-    expect(find.text('back · 2 of 6'), findsOneWidget);
+    expect(find.text('back'), findsOneWidget);
+    expect(find.text('2/6'), findsOneWidget);
     for (var i = 0; i < 5; i++) {
       await tester.tap(find.text('skip'));
       await tester.pumpAndSettle();
