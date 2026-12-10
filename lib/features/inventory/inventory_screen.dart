@@ -7,11 +7,12 @@ import '../../data/pack_repository.dart';
 import '../capture/capture_screen.dart';
 import '../pack_detail/pack_detail_screen.dart';
 import 'pack_carousel.dart';
-import 'pack_crate.dart';
+import 'pack_table.dart';
+import 'shuffle_pill.dart';
 import 'sort_wheel.dart';
 import '../../core/app_icons.dart';
 
-enum InventoryView { single, crate }
+enum InventoryView { single, table }
 
 class InventoryScreen extends ConsumerStatefulWidget {
   const InventoryScreen({super.key, required this.view});
@@ -25,6 +26,14 @@ class InventoryScreen extends ConsumerStatefulWidget {
 class _InventoryScreenState extends ConsumerState<InventoryScreen> {
   final _pageController = PageController(viewportFraction: 0.5);
   int _index = 0;
+  int _shuffles = 0;
+  late bool _tableSeen = widget.view == InventoryView.table;
+
+  @override
+  void didUpdateWidget(InventoryScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.view == InventoryView.table) _tableSeen = true;
+  }
 
   @override
   void dispose() {
@@ -43,6 +52,8 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
       if (_pageController.hasClients) _pageController.jumpToPage(0);
     });
 
+    final onTable = widget.view == InventoryView.table && packs.isNotEmpty;
+    final count = packs.length == 1 ? '1 pack' : '${packs.length} packs';
     final current = packs.isEmpty
         ? null
         : packs[_index.clamp(0, packs.length - 1)];
@@ -51,16 +62,21 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
       bottom: false,
       child: Column(
         children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(20, 8, 20, 0),
-            child: SortWheel(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 220),
+              child: onTable
+                  ? ShufflePill(onTap: () => setState(() => _shuffles++))
+                  : const SortWheel(),
+            ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(30, 12, 30, 0),
             child: Row(
               children: [
                 Text(
-                  packs.length == 1 ? '1 pack' : '${packs.length} packs',
+                  onTable ? '$count · drag to move' : count,
                   style: AppText.caption,
                 ),
                 const Spacer(),
@@ -111,8 +127,14 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                         ),
                       ),
                       _FadeSwitch(
-                        visible: widget.view == InventoryView.crate,
-                        child: PackCrate(packs: packs, onOpen: _openPack),
+                        visible: widget.view == InventoryView.table,
+                        child: _tableSeen
+                            ? PackTable(
+                                packs: packs,
+                                onOpen: _openPack,
+                                shuffles: _shuffles,
+                              )
+                            : const SizedBox.shrink(),
                       ),
                     ],
                   ),

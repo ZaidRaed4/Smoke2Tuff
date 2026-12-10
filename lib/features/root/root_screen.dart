@@ -78,11 +78,11 @@ class _RootScreenState extends State<RootScreen> {
                           values: InventoryView.values,
                           icons: const {
                             InventoryView.single: AppIcon.one,
-                            InventoryView.crate: AppIcon.crate,
+                            InventoryView.table: AppIcon.table,
                           },
                           labels: const {
                             InventoryView.single: 'one at a time',
-                            InventoryView.crate: 'crate',
+                            InventoryView.table: 'table',
                           },
                           current: _view,
                           onSelect: (v) => setState(() => _view = v),

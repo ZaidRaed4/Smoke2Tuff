@@ -7,7 +7,7 @@ import 'package:smoke2tuff/data/account.dart';
 import 'package:smoke2tuff/data/pack.dart';
 import 'package:smoke2tuff/data/storage/pack_storage.dart';
 import 'package:smoke2tuff/features/account/account_screen.dart';
-import 'package:smoke2tuff/features/inventory/pack_crate.dart';
+import 'package:smoke2tuff/features/inventory/pack_table.dart';
 import 'package:smoke2tuff/features/pack_viewer/pack_box.dart';
 
 Pack testPack(String id, String brand, DateTime addedAt, {String? country}) =>
@@ -154,20 +154,21 @@ void main() {
     expect(find.text('Germany'), findsOneWidget);
   });
 
-  testWidgets('view toggle switches to the crate', (tester) async {
+  testWidgets('view toggle switches to the table', (tester) async {
     await pumpApp(tester, shelf);
+    expect(find.byType(PackTable), findsNothing);
 
-    await tester.tap(find.bySemanticsLabel('crate'));
+    await tester.tap(find.bySemanticsLabel('table'));
     await tester.pumpAndSettle();
 
-    final crate = tester.widget<IgnorePointer>(
-      find
-          .ancestor(
-            of: find.byType(PackCrate),
-            matching: find.byType(IgnorePointer),
-          )
-          .first,
-    );
-    expect(crate.ignoring, isFalse);
+    expect(find.byType(PackTable), findsOneWidget);
+    expect(find.text('shuffle the table'), findsOneWidget);
+    expect(find.text('2 packs · drag to move'), findsOneWidget);
+    expect(find.text('sorted by newest first'), findsNothing);
+
+    await tester.tap(find.bySemanticsLabel('one at a time'));
+    await tester.pumpAndSettle();
+    expect(find.text('sorted by newest first'), findsOneWidget);
+    expect(find.text('2 packs'), findsOneWidget);
   });
 }

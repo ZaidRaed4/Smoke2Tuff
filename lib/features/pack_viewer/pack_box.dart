@@ -7,6 +7,50 @@ import 'package:vector_math/vector_math_64.dart' as vm;
 import '../../data/pack.dart';
 import 'pack_face_view.dart';
 
+List<(PackFace, Size, Matrix4)> packSides(PackSize size, double scale) {
+  final w = size.widthMm * scale;
+  final h = size.heightMm * scale;
+  final d = size.depthMm * scale;
+  return [
+    (PackFace.front, Size(w, h), Matrix4.translationValues(0, 0, -d / 2)),
+    (
+      PackFace.back,
+      Size(w, h),
+      Matrix4.translationValues(0, 0, d / 2)..rotateY(math.pi),
+    ),
+    (
+      PackFace.right,
+      Size(d, h),
+      Matrix4.translationValues(w / 2, 0, 0)..rotateY(-math.pi / 2),
+    ),
+    (
+      PackFace.left,
+      Size(d, h),
+      Matrix4.translationValues(-w / 2, 0, 0)..rotateY(math.pi / 2),
+    ),
+    (
+      PackFace.top,
+      Size(w, d),
+      Matrix4.translationValues(0, -h / 2, 0)..rotateX(-math.pi / 2),
+    ),
+    (
+      PackFace.bottom,
+      Size(w, d),
+      Matrix4.translationValues(0, h / 2, 0)..rotateX(math.pi / 2),
+    ),
+  ];
+}
+
+List<Offset> projectedCorners(Matrix4 transform, Size size) => [
+  for (final corner in [
+    Offset(-size.width / 2, -size.height / 2),
+    Offset(size.width / 2, -size.height / 2),
+    Offset(size.width / 2, size.height / 2),
+    Offset(-size.width / 2, size.height / 2),
+  ])
+    MatrixUtils.transformPoint(transform, corner),
+];
+
 class PackBox extends StatefulWidget {
   const PackBox({
     super.key,
@@ -119,34 +163,7 @@ class _PackBoxState extends State<PackBox> with SingleTickerProviderStateMixin {
     final h = widget.height;
     final d = size.depthMm * scale;
 
-    final faces = <(PackFace, Size, Matrix4)>[
-      (PackFace.front, Size(w, h), Matrix4.translationValues(0, 0, -d / 2)),
-      (
-        PackFace.back,
-        Size(w, h),
-        Matrix4.translationValues(0, 0, d / 2)..rotateY(math.pi),
-      ),
-      (
-        PackFace.right,
-        Size(d, h),
-        Matrix4.translationValues(w / 2, 0, 0)..rotateY(-math.pi / 2),
-      ),
-      (
-        PackFace.left,
-        Size(d, h),
-        Matrix4.translationValues(-w / 2, 0, 0)..rotateY(math.pi / 2),
-      ),
-      (
-        PackFace.top,
-        Size(w, d),
-        Matrix4.translationValues(0, -h / 2, 0)..rotateX(-math.pi / 2),
-      ),
-      (
-        PackFace.bottom,
-        Size(w, d),
-        Matrix4.translationValues(0, h / 2, 0)..rotateX(math.pi / 2),
-      ),
-    ];
+    final faces = packSides(size, scale);
 
     final rotation = Matrix4.identity()
       ..rotateX(widget.pitch ?? _pitch)
