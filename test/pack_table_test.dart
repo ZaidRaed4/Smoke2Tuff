@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:smoke2tuff/data/pack.dart';
+import 'package:smoke2tuff/data/table_layout.dart';
 import 'package:smoke2tuff/features/inventory/pack_table.dart';
 import 'package:smoke2tuff/features/pack_viewer/pack_face_view.dart';
 
@@ -23,13 +24,18 @@ List<Pack> somePacks(int count) => [
 void main() {
   const table = Size(390, 690);
   final opened = <String>[];
+  var saved = <PackSpot>[];
 
-  setUp(opened.clear);
+  setUp(() {
+    opened.clear();
+    saved = [];
+  });
 
   Future<void> pumpTable(
     WidgetTester tester,
     List<Pack> packs, {
     int shuffles = 0,
+    List<PackSpot> layout = const [],
   }) async {
     tester.view.physicalSize = table;
     tester.view.devicePixelRatio = 1;
@@ -39,6 +45,8 @@ void main() {
         home: PackTable(
           packs: packs,
           shuffles: shuffles,
+          layout: layout,
+          onLayout: (spots) => saved = spots,
           onOpen: (pack) => opened.add(pack.id),
         ),
       ),
@@ -111,6 +119,33 @@ void main() {
     expect(tester.getCenter(front(other)), still);
   });
 
+  testWidgets('the pack first touched is the one that moves', (tester) async {
+    await pumpTable(
+      tester,
+      somePacks(2),
+      layout: const [
+        (id: '1', x: 0.5, y: 0.0, angle: 0.0),
+        (id: '0', x: 0.5, y: 1.0, angle: 0.0),
+      ],
+    );
+    final start = tester.getCenter(front('0'));
+    final other = tester.getCenter(front('1'));
+
+    final finger = await tester.startGesture(start);
+    await finger.moveTo(other);
+    await tester.pump(const Duration(milliseconds: 100));
+    await finger.moveTo(other + const Offset(0, 5));
+    await tester.pump(const Duration(milliseconds: 500));
+    await finger.up();
+    await tester.pumpAndSettle();
+
+    expect(tester.getCenter(front('1')), other);
+    expect(
+      (tester.getCenter(front('0')) - start).distance,
+      greaterThan((other - start).distance * 0.8),
+    );
+  });
+
   testWidgets('a hard throw keeps the pack on the table', (tester) async {
     await pumpTable(tester, somePacks(1));
     for (final way in const [
@@ -146,5 +181,51 @@ void main() {
 
     await pumpTable(tester, [testPack('new'), testPack('2')]);
     expect(stacking(tester).toSet(), {'new', '2'});
+  });
+
+  testWidgets('a saved table comes back with the same order and places', (
+    tester,
+  ) async {
+    final packs = somePacks(9);
+    await pumpTable(tester, packs);
+    await pumpTable(tester, packs, shuffles: 1);
+    final order = stacking(tester);
+    final places = [for (final p in packs) tester.getCenter(front(p.id))];
+
+    await tester.pumpWidget(const SizedBox());
+    await pumpTable(tester, packs, layout: decodeSpots(encodeSpots(saved)));
+    expect(stacking(tester), order);
+    for (final (i, pack) in packs.indexed) {
+      final now = tester.getCenter(front(pack.id));
+      expect((now - places[i]).distance, lessThan(0.5));
+    }
+  });
+
+  testWidgets('a pack scanned later lands on top of a saved table', (
+    tester,
+  ) async {
+    const layout = [
+      (id: '1', x: 0.1, y: 0.1, angle: 0.2),
+      (id: '0', x: 0.9, y: 0.9, angle: -0.2),
+    ];
+    await pumpTable(tester, [testPack('new'), ...somePacks(2)], layout: layout);
+    expect(stacking(tester), ['1', '0', 'new']);
+    expect(tester.getCenter(front('1')).dx, lessThan(table.width / 2));
+    expect(tester.getCenter(front('0')).dx, greaterThan(table.width / 2));
+  });
+
+  testWidgets('a deleted pack is forgotten', (tester) async {
+    await pumpTable(tester, somePacks(3));
+    await pumpTable(tester, somePacks(3), shuffles: 1);
+    expect({for (final spot in saved) spot.id}, {'0', '1', '2'});
+
+    await pumpTable(tester, somePacks(2), shuffles: 1);
+    expect({for (final spot in saved) spot.id}, {'0', '1'});
+  });
+
+  test('unreadable entries in a saved table are skipped', () {
+    expect(decodeSpots('[["a",0.5,1,0],["b",null,1,0],7,["c"]]'), [
+      (id: 'a', x: 0.5, y: 1.0, angle: 0.0),
+    ]);
   });
 }

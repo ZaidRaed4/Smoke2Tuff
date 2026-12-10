@@ -1,11 +1,14 @@
 import 'dart:math' as math;
 
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:vector_math/vector_math_64.dart' as vm;
 
 import '../../data/pack.dart';
+import '../../data/table_layout.dart';
 import '../pack_viewer/pack_box.dart';
 import '../pack_viewer/pack_face_view.dart';
 
@@ -15,11 +18,15 @@ class PackTable extends StatefulWidget {
     required this.packs,
     required this.onOpen,
     this.shuffles = 0,
+    this.layout = const [],
+    this.onLayout,
   });
 
   final List<Pack> packs;
   final ValueChanged<Pack> onOpen;
   final int shuffles;
+  final List<PackSpot> layout;
+  final ValueChanged<List<PackSpot>>? onLayout;
 
   @override
   State<PackTable> createState() => _PackTableState();
@@ -36,6 +43,10 @@ class _PackTableState extends State<PackTable>
   Size _size = Size.zero;
   double _scale = 1;
   _TableItem? _held;
+
+  late List<PackSpot> _spots = widget.layout;
+  late List<PackSpot> _lastSaved = widget.layout;
+  bool _unsaved = false;
 
   bool get _still => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
@@ -64,26 +75,80 @@ class _PackTableState extends State<PackTable>
 
   void _layOut(Size size) {
     if (size == _size || size.isEmpty) return;
-    final old = _size;
+    final first = _size.isEmpty;
+    final spots = [for (final item in _items) _spotOf(item)];
     _size = size;
     _scale = _scaleFor(widget.packs.length);
-    if (old.isEmpty) {
-      for (final pack in widget.packs.reversed) {
-        _items.add(_TableItem(pack));
-      }
-      _scatter(math.Random(7), jump: true);
+    if (first) {
+      _dealOut();
       return;
     }
-    for (final item in _items) {
+    for (final (i, item) in _items.indexed) {
       item
         ..target = null
-        ..position = _inside(
-          Offset(
-            item.position.dx * size.width / old.width,
-            item.position.dy * size.height / old.height,
-          ),
-        );
+        ..position = _placeOf(spots[i]);
     }
+  }
+
+  void _dealOut() {
+    final byId = {for (final pack in widget.packs.reversed) pack.id: pack};
+    for (final spot in _spots) {
+      final pack = byId.remove(spot.id);
+      if (pack != null) _items.add(_restored(pack, spot));
+    }
+    final remembered = _items.isNotEmpty;
+    for (final pack in byId.values) {
+      _items.add(remembered ? _newcomer(pack) : _TableItem(pack));
+    }
+    if (!remembered) _scatter(math.Random(7), jump: true);
+  }
+
+  PackSpot _spotOf(_TableItem item) {
+    final b = _bounds;
+    final place = item.target ?? item.position;
+    double share(double value, double from, double length) =>
+        length <= 0 ? 0.5 : (value - from) / length;
+    return (
+      id: item.pack.id,
+      x: share(place.dx, b.left, b.width),
+      y: share(place.dy, b.top, b.height),
+      angle: item.targetAngle ?? item.angle,
+    );
+  }
+
+  Offset _placeOf(PackSpot spot) {
+    final b = _bounds;
+    return _inside(
+      Offset(b.left + b.width * spot.x, b.top + b.height * spot.y),
+    );
+  }
+
+  _TableItem _restored(Pack pack, PackSpot spot) => _TableItem(pack)
+    ..position = _placeOf(spot)
+    ..angle = spot.angle;
+
+  _TableItem _newcomer(Pack pack) {
+    final random = math.Random();
+    double near() => 0.5 + (random.nextDouble() - 0.5) * 0.3;
+    return _restored(pack, (
+      id: pack.id,
+      x: near(),
+      y: near(),
+      angle: (random.nextDouble() - 0.5) * 0.5,
+    ));
+  }
+
+  void _remember() {
+    final onTable = {for (final item in _items) item.pack.id};
+    final spots = [
+      for (final spot in _spots)
+        if (!onTable.contains(spot.id)) spot,
+      for (final item in _items) _spotOf(item),
+    ];
+    _spots = spots;
+    if (listEquals(spots, _lastSaved)) return;
+    _lastSaved = spots;
+    widget.onLayout?.call(spots);
   }
 
   double _scaleFor(int count) {
@@ -114,10 +179,15 @@ class _PackTableState extends State<PackTable>
   }
 
   void _syncPacks() {
-    final byId = {for (final pack in widget.packs) pack.id: pack};
+    final byId = {for (final pack in widget.packs.reversed) pack.id: pack};
+    final saved = {for (final spot in _spots) spot.id: spot};
     _items.removeWhere((item) {
       final pack = byId.remove(item.pack.id);
       if (pack == null) {
+        _spots = [
+          for (final spot in _spots)
+            if (spot.id != item.pack.id) spot,
+        ];
         if (_held == item) _held = null;
         item.dispose();
         return true;
@@ -125,10 +195,11 @@ class _PackTableState extends State<PackTable>
       item.pack = pack;
       return false;
     });
-    for (final pack in byId.values) {
-      _items.add(_TableItem(pack)..position = _bounds.center);
-    }
     _scale = _scaleFor(widget.packs.length);
+    for (final pack in byId.values) {
+      final spot = saved[pack.id];
+      _items.add(spot == null ? _newcomer(pack) : _restored(pack, spot));
+    }
     for (final item in _items) {
       final inside = _inside(item.target ?? item.position);
       if (inside != item.position) item.target = inside;
@@ -181,6 +252,7 @@ class _PackTableState extends State<PackTable>
   }
 
   void _wake() {
+    _unsaved = true;
     if (_ticker.isActive) return;
     _lastTick = Duration.zero;
     _ticker.start();
@@ -196,6 +268,10 @@ class _PackTableState extends State<PackTable>
       }
     }
     if (!moving) _ticker.stop();
+    if (_held == null && (_unsaved || !moving)) {
+      _unsaved = false;
+      _remember();
+    }
   }
 
   _TableItem? _itemAt(Offset point) {
@@ -214,6 +290,7 @@ class _PackTableState extends State<PackTable>
     setState(() {
       _held = item
         ..target = null
+        ..targetAngle = null
         ..velocity = Offset.zero
         ..spin = 0;
       _items
@@ -260,6 +337,7 @@ class _PackTableState extends State<PackTable>
         _layOut(box.biggest);
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
+          dragStartBehavior: DragStartBehavior.down,
           onTapUp: (details) {
             final item = _itemAt(details.localPosition);
             if (item != null) widget.onOpen(item.pack);

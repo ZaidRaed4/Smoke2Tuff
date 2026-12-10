@@ -6,9 +6,11 @@ import 'package:smoke2tuff/app.dart';
 import 'package:smoke2tuff/data/account.dart';
 import 'package:smoke2tuff/data/pack.dart';
 import 'package:smoke2tuff/data/storage/pack_storage.dart';
+import 'package:smoke2tuff/data/table_layout.dart';
 import 'package:smoke2tuff/features/account/account_screen.dart';
 import 'package:smoke2tuff/features/inventory/pack_table.dart';
 import 'package:smoke2tuff/features/pack_viewer/pack_box.dart';
+import 'package:smoke2tuff/features/pack_viewer/pack_face_view.dart';
 
 Pack testPack(String id, String brand, DateTime addedAt, {String? country}) =>
     Pack(
@@ -48,6 +50,7 @@ void main() {
     WidgetTester tester,
     List<Pack> packs, {
     bool signedOut = false,
+    TableLayoutStore? layouts,
   }) async {
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3;
@@ -59,6 +62,9 @@ void main() {
               ? currentUserProvider.overrideWith((ref) => Stream.value(null))
               : signedIn,
           packStorageProvider.overrideWithValue(MemoryPackStorage(packs)),
+          tableLayoutStoreProvider.overrideWithValue(
+            layouts ?? MemoryTableLayoutStore(),
+          ),
         ],
         child: const Smoke2TuffApp(),
       ),
@@ -170,5 +176,41 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('sorted by newest first'), findsOneWidget);
     expect(find.text('2 packs'), findsOneWidget);
+  });
+
+  testWidgets('the table is the same after closing the app', (tester) async {
+    final phone = MemoryTableLayoutStore();
+    Offset place(String id) => tester.getCenter(
+      find.descendant(
+        of: find.byType(PackTable),
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is PackFaceView && w.pack.id == id && w.face == PackFace.front,
+        ),
+      ),
+    );
+
+    await pumpApp(tester, shelf, layouts: phone);
+    await tester.tap(find.bySemanticsLabel('table'));
+    await tester.pumpAndSettle();
+    final start = place('b');
+    await tester.timedDragFrom(
+      start,
+      Offset(start.dx < 195 ? 90 : -90, 60),
+      const Duration(milliseconds: 600),
+    );
+    await tester.pumpAndSettle();
+    final left = {
+      for (final id in ['a', 'b']) id: place(id),
+    };
+    expect((left['b']! - start).distance, greaterThan(40));
+
+    await tester.pumpWidget(const SizedBox());
+    await pumpApp(tester, shelf, layouts: phone);
+    await tester.tap(find.bySemanticsLabel('table'));
+    await tester.pumpAndSettle();
+    for (final id in ['a', 'b']) {
+      expect((place(id) - left[id]!).distance, lessThan(0.5));
+    }
   });
 }

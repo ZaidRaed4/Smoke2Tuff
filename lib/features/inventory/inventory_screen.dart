@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme.dart';
 import '../../data/pack.dart';
 import '../../data/pack_repository.dart';
+import '../../data/table_layout.dart';
 import '../capture/capture_screen.dart';
 import '../pack_detail/pack_detail_screen.dart';
 import 'pack_carousel.dart';
@@ -46,6 +47,12 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
   @override
   Widget build(BuildContext context) {
     final packs = ref.watch(sortedPacksProvider);
+
+    final layoutLoaded = ref.watch(
+      tableLayoutProvider.select(
+        (layout) => layout.hasValue && !layout.isLoading,
+      ),
+    );
 
     ref.listen(packSortProvider, (_, _) {
       setState(() => _index = 0);
@@ -128,11 +135,17 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                       ),
                       _FadeSwitch(
                         visible: widget.view == InventoryView.table,
-                        child: _tableSeen
+                        child: _tableSeen && layoutLoaded
                             ? PackTable(
                                 packs: packs,
                                 onOpen: _openPack,
                                 shuffles: _shuffles,
+                                layout: ref
+                                    .read(tableLayoutProvider)
+                                    .requireValue,
+                                onLayout: ref
+                                    .read(tableLayoutProvider.notifier)
+                                    .save,
                               )
                             : const SizedBox.shrink(),
                       ),
