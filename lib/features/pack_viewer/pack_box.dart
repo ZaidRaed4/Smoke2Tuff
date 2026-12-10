@@ -175,10 +175,10 @@ class _PackBoxState extends State<PackBox> with SingleTickerProviderStateMixin {
 
     for (final (face, faceSize, local) in faces) {
       final model = rotation.clone()..multiply(local);
-      final normal = model.rotated3(_towardViewer);
-      if (normal.z >= -0.01) continue;
+      final facing = -model.rotated3(_towardViewer).z;
+      final distanceFromCenter = local.getTranslation().length;
+      if (facing <= distanceFromCenter * widget.perspective + 0.001) continue;
 
-      final facing = -normal.z;
       final shade = (1 - facing) * 0.45;
 
       layers.add(
