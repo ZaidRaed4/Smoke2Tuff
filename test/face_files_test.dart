@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -77,6 +79,79 @@ void main() {
     );
     expect(bytes, jpeg);
     expect(tries, 3);
+  });
+
+  test('a photo missing from the cloud is not downloaded again', () async {
+    var tries = 0;
+    await expectLater(
+      loadFace(
+        'p1/front',
+        fresh: {},
+        files: files,
+        pause: Duration.zero,
+        download: () async {
+          tries++;
+          return null;
+        },
+      ),
+      throwsA(isA<MissingPhoto>()),
+    );
+    expect(tries, 1);
+  });
+
+  test('a copy saved on the phone while waiting is used', () async {
+    var tries = 0;
+    final bytes = await loadFace(
+      'p1/front',
+      fresh: {},
+      files: files,
+      pause: Duration.zero,
+      download: () async {
+        tries++;
+        await files.write('p1/front', jpeg);
+        throw const SocketException('offline');
+      },
+    );
+    expect(bytes, jpeg);
+    expect(tries, 1);
+  });
+
+  test('downloads run two at a time, in the order asked', () async {
+    final queue = DownloadQueue();
+    final gates = List.generate(5, (_) => Completer<void>());
+    final started = <int>[];
+    var running = 0;
+    var most = 0;
+    final done = [
+      for (var i = 0; i < 5; i++)
+        queue.run(() async {
+          started.add(i);
+          most = max(most, ++running);
+          await gates[i].future;
+          running--;
+          return i;
+        }),
+    ];
+    await pumpEventQueue();
+    expect(started, [0, 1]);
+    gates[1].complete();
+    await pumpEventQueue();
+    expect(started, [0, 1, 2]);
+    for (final gate in gates) {
+      if (!gate.isCompleted) gate.complete();
+    }
+    expect(await Future.wait(done), [0, 1, 2, 3, 4]);
+    expect(started, [0, 1, 2, 3, 4]);
+    expect(most, 2);
+  });
+
+  test('a failed download frees its place in the queue', () async {
+    final queue = DownloadQueue(1);
+    await expectLater(
+      queue.run<void>(() async => throw const SocketException('offline')),
+      throwsA(isA<SocketException>()),
+    );
+    expect(await queue.run(() async => 7), 7);
   });
 
   test('a photo that never arrives reports the last error', () async {

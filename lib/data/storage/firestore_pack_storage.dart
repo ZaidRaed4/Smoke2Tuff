@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
@@ -19,6 +20,7 @@ class FirestorePackStorage implements PackStorage {
   final DocumentReference<Map<String, dynamic>> _user;
   final FaceFiles _files;
   final _fresh = <String, Uint8List>{};
+  final _downloads = DownloadQueue();
 
   CollectionReference<Map<String, dynamic>> get _packs =>
       _user.collection('packs');
@@ -65,7 +67,10 @@ class FirestorePackStorage implements PackStorage {
     _fresh[key] = jpeg;
     await _files.write(key, jpeg);
     await FaceImage(key, this, () async => jpeg).evict();
-    _commit(_faces(packId).doc(face.name).set({'jpeg': Blob(jpeg)}));
+    _commit(
+      _faces(packId).doc(face.name).set({'jpeg': Blob(jpeg)}),
+      onError: (error) => _note('photoUploadError', '$key: $error'),
+    );
     return key;
   }
 
@@ -73,6 +78,7 @@ class FirestorePackStorage implements PackStorage {
   ImageProvider face(String key) => FaceImage(key, this, () => _load(key));
 
   Future<Uint8List> _load(String key) async {
+    final started = Stopwatch()..start();
     try {
       return await loadFace(
         key,
@@ -81,26 +87,86 @@ class FirestorePackStorage implements PackStorage {
         download: () => _download(key),
       );
     } on Object catch (error) {
-      _commit(
-        _user.set({
-          'photoError': '$key: $error',
-          'photoErrorAt': FieldValue.serverTimestamp(),
-        }, SetOptions(merge: true)),
+      _note(
+        'photoError',
+        '$key after ${started.elapsed.inSeconds}s: '
+            '${error.runtimeType}: $error',
       );
       rethrow;
     }
   }
 
-  Future<Uint8List?> _download(String key) async {
+  /// Fetches a photo. If the first answer has no usable photo, it asks the
+  /// server directly once more, in case the phone's Firebase cache is stale.
+  /// If that fails too, the error says exactly what came back, so the note
+  /// left on the account shows the real cause.
+  Future<Uint8List?> _download(String key) => _downloads.run(() async {
     final [packId, face] = key.split('/');
-    final snapshot = await _faces(
-      packId,
-    ).doc(face).get().timeout(const Duration(seconds: 20));
-    final blob = snapshot.data()?['jpeg'];
-    return blob is Blob ? blob.bytes : null;
-  }
+    final doc = _faces(packId).doc(face);
+    const wait = Duration(seconds: 60);
+    final first = await doc.get().timeout(wait);
+    final bytes = jpegBytes(first.data()?['jpeg']);
+    if (bytes != null) return bytes;
+    final server = await doc
+        .get(const GetOptions(source: Source.server))
+        .timeout(wait);
+    return jpegBytes(server.data()?['jpeg']) ??
+        (throw MissingPhoto(key, '${_describe(first)}; ${_describe(server)}'));
+  });
 
-  void _commit(Future<void> write) => unawaited(
-    write.catchError((Object error) => debugPrint('cloud save failed: $error')),
+  /// Leaves the reason a photo failed on the account, where it can be read
+  /// in the Firebase console.
+  void _note(String field, String message) => _commit(
+    _user.set({
+      field: message,
+      '${field}At': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true)),
   );
+
+  void _commit(Future<void> write, {void Function(Object error)? onError}) =>
+      unawaited(
+        write.catchError((Object error) {
+          debugPrint('cloud save failed: $error');
+          onError?.call(error);
+        }),
+      );
+}
+
+String _describe(DocumentSnapshot<Map<String, dynamic>> snapshot) =>
+    describePhotoRecord(
+      snapshot.data(),
+      fromCache: snapshot.metadata.isFromCache,
+    );
+
+/// The photo's bytes, in whichever form the Firebase plugin hands them over.
+@visibleForTesting
+Uint8List? jpegBytes(Object? value) => switch (value) {
+  Blob(:final bytes) => bytes,
+  final Uint8List bytes => bytes,
+  final List<int> list => Uint8List.fromList(list),
+  final String text => _base64(text),
+  _ => null,
+};
+
+Uint8List? _base64(String text) {
+  try {
+    return base64Decode(text);
+  } on FormatException {
+    return null;
+  }
+}
+
+/// A short account of what a photo request returned, for the error note.
+@visibleForTesting
+String describePhotoRecord(
+  Map<String, dynamic>? data, {
+  required bool fromCache,
+}) {
+  final source = fromCache ? 'cache' : 'server';
+  if (data == null) return 'no record ($source)';
+  final fields = [
+    for (final MapEntry(:key, :value) in data.entries)
+      '$key=${value.runtimeType}',
+  ];
+  return 'record ($source) with ${fields.join(', ')}';
 }

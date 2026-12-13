@@ -82,13 +82,24 @@ class FaceImage extends ImageProvider<FaceImage> {
   @override
   ImageStreamCompleter loadImage(FaceImage key, ImageDecoderCallback decode) =>
       MultiFrameImageStreamCompleter(
-        codec: _decode(decode),
+        codec: _decode(key, decode),
         scale: 1,
         debugLabel: key.key,
       );
 
-  Future<ui.Codec> _decode(ImageDecoderCallback decode) async =>
-      decode(await ui.ImmutableBuffer.fromUint8List(await bytes()));
+  Future<ui.Codec> _decode(FaceImage key, ImageDecoderCallback decode) async {
+    try {
+      return await decode(
+        await ui.ImmutableBuffer.fromUint8List(await bytes()),
+      );
+    } on Object {
+      // Flutter's image cache would otherwise keep the failure, leaving the
+      // photo blank until the app is closed. Clearing it, as network images
+      // do, lets the next time the photo is shown try again.
+      scheduleMicrotask(() => PaintingBinding.instance.imageCache.evict(key));
+      rethrow;
+    }
+  }
 
   @override
   bool operator ==(Object other) =>
