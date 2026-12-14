@@ -138,15 +138,41 @@ String _describe(DocumentSnapshot<Map<String, dynamic>> snapshot) =>
       fromCache: snapshot.metadata.isFromCache,
     );
 
-/// The photo's bytes, in whichever form the Firebase plugin hands them over.
+/// The photo's bytes, in whichever form the Firebase plugin hands them over:
+/// on iPhone they arrive as a plain list of numbers. Anything that is not a
+/// JPEG is turned away, so a bad download is never kept on the phone.
 @visibleForTesting
-Uint8List? jpegBytes(Object? value) => switch (value) {
+Uint8List? jpegBytes(Object? value) => switch (_bytes(value)) {
+  final bytes? when bytes.length > 2 && bytes[0] == 0xFF && bytes[1] == 0xD8 =>
+    bytes,
+  _ => null,
+};
+
+Uint8List? _bytes(Object? value) => switch (value) {
   Blob(:final bytes) => bytes,
   final Uint8List bytes => bytes,
-  final List<int> list => Uint8List.fromList(list),
+  [final only] when only is! num => _bytes(only),
+  final List<Object?> list => _byteList(list),
   final String text => _base64(text),
   _ => null,
 };
+
+/// A list of numbers from 0 to 255, as bytes.
+Uint8List? _byteList(List<Object?> list) {
+  final bytes = Uint8List(list.length);
+  for (final (index, item) in list.indexed) {
+    final byte = switch (item) {
+      final int whole => whole,
+      final double number
+          when number.isFinite && number == number.truncateToDouble() =>
+        number.toInt(),
+      _ => -1,
+    };
+    if (byte < 0 || byte > 255) return null;
+    bytes[index] = byte;
+  }
+  return bytes;
+}
 
 Uint8List? _base64(String text) {
   try {
@@ -165,8 +191,18 @@ String describePhotoRecord(
   final source = fromCache ? 'cache' : 'server';
   if (data == null) return 'no record ($source)';
   final fields = [
-    for (final MapEntry(:key, :value) in data.entries)
-      '$key=${value.runtimeType}',
+    for (final MapEntry(:key, :value) in data.entries) '$key=${_shape(value)}',
   ];
   return 'record ($source) with ${fields.join(', ')}';
 }
+
+/// A value's type; for a list, also its length, what it holds and how it
+/// starts.
+String _shape(Object? value) => switch (value) {
+  final List<Object?> list when list.isEmpty => '${list.runtimeType}(empty)',
+  final List<Object?> list =>
+    '${list.runtimeType}(${list.length} x '
+        '${{for (final item in list.take(64)) item.runtimeType}.join('/')}, '
+        'starts ${list.take(3).join(' ')})',
+  _ => '${value.runtimeType}',
+};
